@@ -104,26 +104,31 @@ export function yearIncome(args: {
   const ordered = byMonth(args.steps)
   for (const p of args.people) {
     const f = args.facts?.find((x) => x.person === p) ?? null
-    const calc: PersonPayFacts | null =
-      f && isCalculable(f.contract)
-        ? { contract: f.contract, turns26: f.turns26, studentUntil: f.studentUntil, pit2: f.pit2 }
-        : null
+    // the contract may change with a step; the calculator needs only the dates and PIT-2
+    const calc: PersonPayFacts | null = f
+      ? { contract: 'employment', turns26: f.turns26, studentUntil: f.studentUntil, pit2: f.pit2 }
+      : null
     const gross = months.map(() => 0)
+    const contracts: ('employment' | 'mandate' | null)[] = months.map(() => null)
     const manual = months.map((m, i) => {
+      let contract = f?.contract ?? null
       let state: { gross: number } | { net: number } =
-        calc && f?.gross ? { gross: f.gross } : { net: args.basePay[p] ?? 0 }
+        f?.gross && isCalculable(contract) ? { gross: f.gross } : { net: args.basePay[p] ?? 0 }
       for (const { s } of ordered) {
         if (s.person !== p || s.from > m) continue
-        if (s.gross && calc) state = { gross: s.gross }
+        if (s.contract) contract = s.contract
+        if (s.gross && isCalculable(contract)) state = { gross: s.gross }
         else if (!s.gross || s.net > 0) state = { net: s.net }
       }
-      if ('gross' in state) {
+      if ('gross' in state && calc && isCalculable(contract)) {
         gross[i] = state.gross
+        contracts[i] = contract
         return null
       }
-      return state.net
+      // gross carried onto B2B with no net given (the form asks for net there): the best guess left
+      return 'net' in state ? state.net : state.gross
     })
-    const schedule = calc && gross.some((g) => g > 0) ? netSchedule(args.year, gross, calc) : null
+    const schedule = calc && gross.some((g) => g > 0) ? netSchedule(args.year, gross, calc, contracts) : null
     computed[p] = schedule ? schedule.map((x, i) => (manual[i] === null ? x : null)) : null
     byPerson[p] = months.map((_, i) => roundMoney(manual[i] ?? schedule?.[i].net ?? 0))
   }
@@ -190,6 +195,13 @@ export interface PayMilestone {
   after: number | null
 }
 
+/** The contract `person` is paid on in `month`: their own, or the latest change's. */
+export function contractAt(facts: YearPersonFacts, steps: IncomeStep[], month: MonthKey) {
+  let c = facts.contract
+  for (const { s } of byMonth(steps)) if (s.person === facts.person && s.from <= month && s.contract) c = s.contract
+  return c
+}
+
 /** Close enough: pay for a month often arrives at the end of the month before or the start of the next. */
 const near = (a: MonthKey, b: MonthKey) => a >= shiftMonth(b, -1) && a <= shiftMonth(b, 1)
 
@@ -223,15 +235,19 @@ export function payMilestones(
   }
 
   for (const f of facts) {
-    const relief = f.contract !== 'b2b'
-    if (f.turns26 && relief) add(f.person, 'pit_relief_ends', shiftMonth(f.turns26, 1), true)
+    const at = (m: MonthKey) => contractAt(f, steps, m)
+    if (f.turns26 && at(shiftMonth(f.turns26, 1)) !== 'b2b') add(f.person, 'pit_relief_ends', shiftMonth(f.turns26, 1), true)
 
-    if (f.contract === 'mandate' && f.studentUntil) {
+    if (f.studentUntil) {
       // the student exemption lasts to 26 at most
       const ends = [f.studentUntil, f.turns26].filter((m): m is string => !!m).sort()[0]
-      add(f.person, 'zus_starts', shiftMonth(ends, 1), true)
-    } else if (f.contract === 'employment' && f.studentUntil) {
-      add(f.person, 'student_ends_no_change', shiftMonth(f.studentUntil, 1), false)
+      // on mandate before and after: contributions start. A move to employment
+      // that same month is a change of its own, already in the list.
+      const before = at(ends)
+      const after = at(shiftMonth(ends, 1))
+      if (before === 'mandate' && after === 'mandate') add(f.person, 'zus_starts', shiftMonth(ends, 1), true)
+      else if (before === 'employment' && after === 'employment')
+        add(f.person, 'student_ends_no_change', shiftMonth(f.studentUntil, 1), false)
     }
 
     // the first month taxed while still under 26: the year's pay went past the limit
@@ -378,15 +394,17 @@ export function yearForecast(args: {
   const histOf = new Map(baseline.categories.map((b) => [b.category.id, b]))
   const share = Math.min(Math.max(args.raiseSaveShare, 0), 100) / 100
 
-  // the bills of the year
+  // the bills of the year; monthly ones without a category count in the
+  // months' spending but aren't "big expenses of the year" worth listing
   const events: YearEvent[] = []
+  const monthlyBills: YearEvent[] = []
   const rare = args.recurring.filter((c) => !c.archived && c.every_months > 1)
   for (const c of args.recurring) {
     if (c.archived) continue
     // a monthly one with a category is in that category's usual month already
     if (c.every_months === 1 && c.category_id) continue
     for (const d of dueDatesInYear(c, year)) {
-      events.push({ month: d.slice(0, 7), kind: 'bill', name: c.name, amount: c.amount, categoryId: c.category_id, refId: c.id })
+      ;(c.every_months === 1 ? monthlyBills : events).push({ month: d.slice(0, 7), kind: 'bill', name: c.name, amount: c.amount, categoryId: c.category_id, refId: c.id })
     }
   }
   // a yearly bill shows up in one month of the history; one seen in several
@@ -401,9 +419,14 @@ export function yearForecast(args: {
   }
   const once = (b: { categoryId: string; note: string }) =>
     (monthsOfNote.get(`${b.categoryId}:${normalizeNote(b.note)}`)?.size ?? 0) <= 1
+  // a one-off purchase a year ago is mostly noise (shoes, a gift); only one
+  // big next to a usual month is worth expecting again
+  const histMonths = Math.max(baseline.months.length, 1)
+  const usualMonth = args.historyExpenses.reduce((sum, e) => sum + e.amount, 0) / histMonths
+  const bigEnough = (b: { amount: number }) => b.amount >= Math.max(DETECTED_MIN, usualMonth * DETECTED_MIN_SHARE)
   for (const m of months) {
     if (m < now) continue
-    for (const b of annualBills(args.historyExpenses, m, baseline.months).filter(once)) {
+    for (const b of annualBills(args.historyExpenses, m, baseline.months).filter((b) => once(b) && bigEnough(b))) {
       const known = rare.some(
         (c) =>
           dueDatesInYear(c, year).some((d) => d.startsWith(m)) &&
@@ -419,6 +442,7 @@ export function yearForecast(args: {
     }
   }
   events.sort((a, b) => a.month.localeCompare(b.month) || b.amount - a.amount)
+  const counted = [...events, ...monthlyBills]
 
   // what dated goals need a month, from now until their date
   const goalNeed = (m: MonthKey) =>
@@ -435,7 +459,7 @@ export function yearForecast(args: {
     const plan = planOf.get(m) ?? null
     const actual = args.actuals[m] ?? null
     const grow = Math.pow(1 + args.inflation / 100, Math.max(monthsBetween(now, m), 0) / 12)
-    const monthEvents = events.filter((e) => e.month === m && e.kind !== 'goal')
+    const monthEvents = counted.filter((e) => e.month === m && e.kind !== 'goal')
 
     const byCategory: Record<string, number> = {}
     let high = 0
@@ -521,6 +545,10 @@ export function yearForecast(args: {
 /* ---------- a plan to start from ---------- */
 
 /** Expected inflation when a year is first planned, percent. */
+/** A yearly bill found in history counts from this much, and from this share of a usual month's spending. */
+export const DETECTED_MIN = 500
+export const DETECTED_MIN_SHARE = 0.05
+
 export const DEFAULT_INFLATION = 4
 /** "Save half the raise". */
 export const DEFAULT_RAISE_SHARE = 50

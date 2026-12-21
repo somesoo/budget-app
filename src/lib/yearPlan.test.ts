@@ -378,4 +378,31 @@ describe('pay worked out from gross', () => {
     expect(income.byPerson.b.every((x) => x === 9000)).toBe(true)
     expect(income.computed.b).toBeNull()
   })
+
+  it('a change can move to another contract: same gross, worked out under the new one', () => {
+    const steps: IncomeStep[] = [
+      { person: 'b', from: '2027-07', net: 0, gross: 11_367, contract: 'employment', reason: 'new_job', note: null },
+    ]
+    const income = yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps, facts: [bubs] })
+    const mandate = yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps: [], facts: [bubs] })
+    // employment adds sickness insurance and has smaller costs of earning
+    expect(income.byPerson.b[5]).toBe(11_367)
+    expect(income.byPerson.b[6]).toBeLessThan(mandate.byPerson.b[6])
+    // studies end in June and the move to employment comes in July: the move is the change, no separate heads-up
+    const m = payMilestones(2027, [bubs], steps, income).map((x) => x.kind)
+    expect(m).not.toContain('zus_starts')
+    expect(m).not.toContain('student_ends_no_change')
+    const later: IncomeStep[] = [{ ...steps[0], from: '2027-03' }]
+    const m2 = payMilestones(2027, [bubs], later, yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps: later, facts: [bubs] }))
+    expect(m2.map((x) => x.kind)).toContain('student_ends_no_change')
+    expect(m2.map((x) => x.kind)).not.toContain('zus_starts')
+  })
+
+  it('a move to B2B takes the net given', () => {
+    const steps: IncomeStep[] = [{ person: 'b', from: '2027-10', net: 15_000, contract: 'b2b', reason: 'new_job', note: null }]
+    const income = yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps, facts: [bubs] })
+    expect(income.byPerson.b[9]).toBe(15_000)
+    expect(income.computed.b?.[9]).toBeNull()
+    expect(income.computed.b?.[8]).not.toBeNull()
+  })
 })

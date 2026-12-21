@@ -362,6 +362,8 @@ export interface IncomeStep {
   net: number
   /** A new gross instead: net is then worked out from it (lib/plPay). */
   gross?: number | null
+  /** From this month on paid on another contract; null or missing: unchanged. */
+  contract?: ContractKind | null
   reason: IncomeStepReason
   note: string | null
 }

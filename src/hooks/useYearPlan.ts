@@ -45,7 +45,8 @@ function normalizeSteps(raw: unknown): IncomeStep[] {
     const gross = Number(r.gross) > 0 ? Number(r.gross) : null
     if (typeof r.person !== 'string' || !from || !Number.isFinite(net) || net < 0) return []
     const reason = REASONS.includes(r.reason as IncomeStepReason) ? (r.reason as IncomeStepReason) : 'other'
-    return [{ person: r.person, from, net, gross, reason, note: text(r.note) }]
+    const contract = CONTRACTS.includes(r.contract as ContractKind) ? (r.contract as ContractKind) : null
+    return [{ person: r.person, from, net, gross, contract, reason, note: text(r.note) }]
   })
 }
 

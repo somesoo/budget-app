@@ -5,7 +5,7 @@ import { Segments, Select } from '../savings/fields'
 import { currentMonthKey, formatMoneyWhole, formatMonth, formatMonthName, formatMonthShort } from '../../lib/calculations'
 import { grossFromNet, isCalculable } from '../../lib/plPay'
 import { personLabel } from '../../lib/people'
-import type { MilestoneKind, PayMilestone, YearIncome } from '../../lib/yearPlan'
+import { contractAt, type MilestoneKind, type PayMilestone, type YearIncome } from '../../lib/yearPlan'
 import type {
   ContractKind,
   IncomeStep,
@@ -78,9 +78,9 @@ export function MonthField({
     onChange(`${yy}-${mm}`)
   }
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 gap-1">
       <span className="text-xs text-muted">{label}</span>
-      <div className="grid grid-cols-[1.4fr_1fr] gap-1.5">
+      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-1.5">
         <Select value={month ?? ''} onChange={(v) => (v ? set(year, v) : clearable && onChange(null))}>
           {clearable && <option value="">—</option>}
           {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
@@ -152,6 +152,12 @@ export function PayCard({ draft, onChange, data }: Props) {
     const f = draft.people.find((p) => p.person === person)
     return f && isCalculable(f.contract) && f.gross ? f.gross : null
   }
+  /** The contract a change is on: its own, else whatever holds that month. */
+  const stepContract = (step: IncomeStep) => {
+    if (step.contract) return step.contract
+    const f = draft.people.find((p) => p.person === step.person)
+    return f ? contractAt(f, draft.income_steps, step.from) : null
+  }
   const startStep = (step: Partial<IncomeStep>) => {
     const person = step.person ?? data.people[0]
     const gross = grossOf(person)
@@ -160,6 +166,7 @@ export function PayCard({ draft, onChange, data }: Props) {
       from: step.from ?? `${draft.year}-01`,
       net: step.net ?? 0,
       gross,
+      contract: null,
       reason: step.reason ?? 'raise',
       note: null,
     })
@@ -190,7 +197,7 @@ export function PayCard({ draft, onChange, data }: Props) {
                   ? t('year.noPay')
                   : t('year.usualPay', { amount: formatMoneyWhole(base) })}
               </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <MonthField
                   label={t('year.turns26')}
                   years={yearRange(draft.year - 2, draft.year + 6)}
@@ -203,7 +210,7 @@ export function PayCard({ draft, onChange, data }: Props) {
                   value={facts.studentUntil}
                   onChange={(studentUntil) => setFacts(facts.person, { studentUntil })}
                 />
-                <label className="grid gap-1">
+                <label className="grid min-w-0 gap-1 sm:col-span-2">
                   <span className="text-xs text-muted">{t('year.contract')}</span>
                   <Select
                     value={facts.contract ?? ''}
@@ -348,6 +355,7 @@ export function PayCard({ draft, onChange, data }: Props) {
                 </span>
                 <span className="block text-xs text-muted">
                   {t(reasonLabel[s.reason])}
+                  {s.contract ? ` · ${t(contractLabel[s.contract])}` : ''}
                   {s.note ? ` · ${s.note}` : ''}
                 </span>
               </span>
@@ -391,7 +399,26 @@ export function PayCard({ draft, onChange, data }: Props) {
               onChange={(from) => from && setAdding({ ...adding, from })}
             />
             </div>
-            {grossOf(adding.person) !== null && (
+            <label className="col-span-2 grid gap-1">
+              <span className="text-xs text-muted">{t('year.stepContract')}</span>
+              <Select
+                value={adding.contract ?? ''}
+                onChange={(v) => {
+                  const contract = v ? (v as ContractKind) : null
+                  const next = { ...adding, contract }
+                  // the calculator can't work out B2B or other: those are given net
+                  setAdding(isCalculable(stepContract(next)) ? next : { ...next, gross: null })
+                }}
+              >
+                <option value="">{t('year.stepContractSame')}</option>
+                {CONTRACTS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(contractLabel[c])}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            {isCalculable(stepContract(adding)) && (
               <div className="col-span-2">
                 <Segments
                   value={adding.gross != null ? 'gross' : 'net'}

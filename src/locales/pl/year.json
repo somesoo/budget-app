@@ -284,7 +284,7 @@
     "context": "Year screen: card title."
   },
   "eventsHelp": {
-    "message": "Rachunki, które nie przychodzą co miesiąc, roczne opłaty znalezione w zeszłorocznych wydatkach, terminy celów i jednorazowe zmiany, o których już wiesz.",
+    "message": "Rachunki, które nie przychodzą co miesiąc, większe opłaty znalezione w zeszłorocznych wydatkach (od 500 zł i od 5% zwykłego miesiąca; drobne jednorazowe zakupy pomijamy), terminy celów i jednorazowe zmiany, o których już wiesz.",
     "context": "Year screen: card description."
   },
   "eventsEmpty": {
@@ -414,5 +414,21 @@
   "reasonHelp": {
     "message": "Powód to etykieta dla Ciebie. Tylko „Podwyżka” liczy się w karcie Podwyżka. Podane w brutto: netto policzy aplikacja; podane w netto: przyjmujemy tak, jak jest.",
     "context": "Year screen: help under the reason field."
+  },
+  "stepContract": {
+    "message": "Umowa od tego miesiąca",
+    "context": "Select in the change-in-pay form: the contract the person is paid on from the change month on (e.g. a move from a contract of mandate to employment)."
+  },
+  "stepContractSame": {
+    "message": "Bez zmian",
+    "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
+  },
+  "eventsBiggest": {
+    "message": "Od największych",
+    "context": "Toggle on the \"big expenses of the year\" card: one list, the largest amounts first."
+  },
+  "eventsByMonth": {
+    "message": "Po miesiącach",
+    "context": "Toggle on the \"big expenses of the year\" card: grouped under each month."
   }
 }

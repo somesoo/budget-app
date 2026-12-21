@@ -112,15 +112,23 @@ const studentExempt = (f: PersonPayFacts, month: string) =>
 /**
  * Net pay for each month of `year` from the gross for each month (an array
  * of twelve). The yearly limits (relief, ZUS cap, tax threshold) build up
- * from January.
+ * from January, also across a change of contract: `contracts` gives a month
+ * its own contract (from a change in pay), else `f.contract` holds.
  */
-export function netSchedule(year: number, gross: number[], f: PersonPayFacts): MonthPay[] {
+export function netSchedule(
+  year: number,
+  gross: number[],
+  facts: PersonPayFacts,
+  contracts?: ('employment' | 'mandate' | null)[],
+): MonthPay[] {
   const R = rulesFor(year)
   let zusBase = 0
   let exemptSoFar = 0
   let taxBaseSoFar = 0
   return gross.map((g, i) => {
     const month = `${year}-${String(i + 1).padStart(2, '0')}`
+    const own = contracts?.[i]
+    const f = own ? { ...facts, contract: own } : facts
     if (g <= 0) return { gross: 0, social: 0, health: 0, tax: 0, net: 0 }
 
     let social = 0

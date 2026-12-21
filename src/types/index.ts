@@ -353,6 +353,16 @@ export interface YearPersonFacts {
 
 export type IncomeStepReason = 'raise' | 'turns_26' | 'student_ends' | 'new_job' | 'other'
 
+/** Percent reserves on sales excluding VAT, fixed monthly amounts in PLN. */
+export interface InvoiceBudget {
+  amount: number
+  vatIncluded: number
+  tax: number
+  social: number
+  health: number
+  costs: number
+}
+
 /** From `from` on, `person` brings in `net` a month, until a later step. */
 export interface IncomeStep {
   person: Person
@@ -364,6 +374,9 @@ export interface IncomeStep {
   gross?: number | null
   /** From this month on paid on another contract; null or missing: unchanged. */
   contract?: ContractKind | null
+  /** Keep net as a cache for older clients. Legacy B2B steps need review. */
+  invoice?: InvoiceBudget
+  homeNetConfirmed?: boolean
   reason: IncomeStepReason
   note: string | null
 }
@@ -371,7 +384,7 @@ export interface IncomeStep {
 /** A monthly entry in year_plans.adjustments (JSON). */
 export interface YearAdjustment {
   /** Absent on one-off deltas. A base replaces the usual category spend, before rare bills. */
-  kind?: 'base'
+  kind?: 'base' | 'buffer'
   /** YYYY-MM. */
   month: string
   /** Null: not tied to a category. */

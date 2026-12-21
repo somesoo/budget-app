@@ -1,3 +1,4 @@
+import { addYearAllocations } from '../../lib/yearFunding'
 import { useFeature } from '../../hooks/usePrefs'
 import { ArrowLeft, CaretLeft, CaretRight, Check, Lightbulb, Sparkle } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -198,7 +199,12 @@ export function BudgetPlanner({ month, onClose }: Props) {
           savings: source === 'year' && yearMonth
             ? Math.max(yearMonth.savings, sumAllocations(d.allocations))
             : d.savings,
-          allocations: d.allocations,
+          allocations: source === 'year' && yearMonth
+            ? addYearAllocations(yearMonth, Number(month.slice(5)) - 1, yearData.forecast.funding, d.allocations, (id) => {
+                const goal = savingsOverview.goals.find((g) => g.goal.id === id)
+                return goal ? defaultGoalAccount(goal, savingsOverview.accounts.map((a) => a.account)) : null
+              })
+            : d.allocations,
           carryover: d.carryover,
           carryoverKeep: d.carryoverKeep,
         },

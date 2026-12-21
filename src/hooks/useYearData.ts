@@ -16,7 +16,7 @@ import {
 import { typicalPay } from '../lib/forecast'
 import { personIds } from '../lib/people'
 import { historyMonths, planBaseline } from '../lib/planning'
-import { savedInMonth } from '../lib/savings'
+import { isLeftover, monthSavingsFlow } from '../lib/allocations'
 import {
   payMilestones,
   raiseEffect,
@@ -87,26 +87,34 @@ export function useYearData(
       const mine = exp.filter((e) => monthKeyOfDate(e.expense_date) === month)
       const byCategory: Record<string, number> = {}
       for (const e of mine) byCategory[e.category_id] = (byCategory[e.category_id] ?? 0) + e.amount
+      const goalDeposits: Record<string, number> = {}
+      for (const x of savings.movements) {
+        if (x.kind !== 'deposit' || isLeftover(x) || !x.goal_id || x.loan_id || monthKeyOfDate(x.movement_date) !== month) continue
+        goalDeposits[x.goal_id] = roundMoney((goalDeposits[x.goal_id] ?? 0) + x.amount)
+      }
+      const flow = monthSavingsFlow(savings.movements, month)
       actuals[month] = {
+        goalDeposits,
         spent: roundMoney(mine.reduce((s, e) => s + e.amount, 0)),
         byCategory,
         income: roundMoney(inc.filter((i) => incomeMonth(i) === month).reduce((s, i) => s + i.amount, 0)),
-        saved: savedInMonth(savings.movements, month),
+        saved: roundMoney(flow.deposited - flow.withdrawn),
       }
     }
-    return { baseline, historyExpenses, people, basePay, actuals }
+    return { baseline, historyExpenses, people, basePay, actuals, logged: inc }
     // `history` follows `now`, so it needn't be listed
   }, [expenses.data, incomes.data, categories, savings.movements, year, now])
 
   const computed = useMemo(() => {
-    const { baseline, historyExpenses, people, basePay, actuals } = loaded
-    const income = yearIncome({ year, people, basePay, steps: plan.income_steps, facts: plan.people })
+    const { baseline, historyExpenses, people, basePay, actuals, logged } = loaded
+    const income = yearIncome({ year, people, basePay, logged, steps: plan.income_steps, facts: plan.people })
     const raise = raiseEffect({
       year,
       people,
       basePay,
       steps: plan.income_steps,
       facts: plan.people,
+      logged,
       saveShare: plan.raise_save_share,
     })
     const forecast = yearForecast({

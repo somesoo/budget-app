@@ -1,7 +1,9 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
+import { MoneyInput } from '../components/budget/MoneyInput'
 import { BudgetPlanner } from '../components/budget/BudgetPlanner'
 import { CategoryPlan } from '../components/year/CategoryPlan'
+import { YearFunding } from '../components/year/YearFunding'
 import { YearOverview } from '../components/year/YearOverview'
 import type { YearAdjustment } from '../types'
 import { Screen } from '../components/Screen'
@@ -205,6 +207,7 @@ function Body({
           </button>
         )}
       </div>
+      <YearFunding draft={draft} forecast={forecast} income={data.income} />
       {editing && (
         <AdjustmentSheet
           {...editing}
@@ -260,7 +263,7 @@ function Body({
                 <p className="mt-3 text-sm text-slate-200">
                   {t('year.raiseSplit', {
                     save: formatMoneyWhole(raise.toSave),
-                    spend: formatMoneyWhole(raise.toSpend),
+                    extra: formatMoneyWhole(forecast.months.reduce((sum, m) => sum + m.raiseTopUp, 0)),
                   })}
                 </p>
               </>
@@ -272,6 +275,24 @@ function Body({
 
           <section className="grid gap-3 rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
             <h2 className="text-base font-semibold text-white">{t('year.assumptions')}</h2>
+            {editable.length > 0 && (
+              <div className="grid gap-1.5">
+                <span className="text-sm text-muted">{t('year.cashBuffer')}</span>
+                <div className="w-36">
+                  <MoneyInput
+                    label={t('year.cashBuffer')}
+                    value={forecast.months.find((m) => m.month === editable[0])?.buffer ?? 0}
+                    onChange={(amount) => update([
+                      ...draft.adjustments.filter((a) => a.kind !== 'buffer' || !editable.includes(a.month)),
+                      ...(amount > 0 ? editable.map((month) => ({
+                        kind: 'buffer' as const, month, category_id: null, amount, note: null,
+                      })) : []),
+                    ])}
+                  />
+                </div>
+                <p className="text-xs text-muted">{t('year.cashBufferHelp')}</p>
+              </div>
+            )}
             <label className="grid gap-1.5">
               <span className="text-sm text-muted">{t('year.inflation')}</span>
               <input

@@ -40,7 +40,15 @@ months the net changes as heads-ups with the amounts before and after:
 Bonuses, travel costs, PPK, a second job and the yearly tax return are not
 counted: it is an estimate to check against a payslip.
 
-**Net only.** Without gross (and always on B2B) pay is taken as entered, and
+**Recorded income.** For each person, regular pay in the income ledger
+replaces that person's estimate in the assigned budget month. One-offs add
+to it. A partial regular payment is treated as the entire pay until more
+entries are logged. A salary received in the prior year for January uses
+none of the new year's payroll limits. Otherwise gross payroll estimates
+still drive the limits. A saved monthly plan with positive income takes
+precedence over the projection. Past months show actuals.
+
+**Net only.** Without gross or invoice assumptions pay is taken as entered, and
 the same months show as heads-ups with *Enter the new net pay*, until a
 change for that person is entered within a month of it.
 
@@ -48,15 +56,34 @@ A *change in pay* sets new pay from a month on (a raise, a new job), gross
 when the person has gross pay, or net; the latest change before a month
 wins. A change can also move the person to another contract from that
 month (say, from mandate to employment): the gross is then worked out under
-the new one, with the year's limits carried on; a move to B2B takes net pay.
+the new one, with the year's limits carried on; a move to B2B uses the amount available to the household.
 Its reason (*Raise*, *New job*, *Turned 26*, *Other*) is a label; only
 *Raise* counts in the raise card below.
+
+## Business income
+
+Edit an existing change with the pencil or add one from the first month of
+business income. Choose take-home pay or invoice. For an invoice, enter
+the VAT percentage included in the figure (zero if invoiced separately),
+a tax reserve as a percentage of sales excluding VAT, social contributions,
+health insurance and business costs. Enter another change when these vary.
+This is a budget estimate without tax deductions or rules for eligibility.
+The assumptions live in the optional `invoice` object on the income step.
+Its `net` stores the calculated result for existing readers. Legacy B2B
+changes stay at the recorded net and invite review until edited.
+
+The payment delay preview pauses outstanding savings for that month and
+shows both the immediate cash requirement and the gap after earlier planned
+balances. It skips confirmed pay and saved monthly plans. It does not move
+the payment into the following month or change any saved records.
 
 ## The raise
 
 What the changes marked *Raise* add over the year, and how much of it to
-save: 0–100%, half by default ("save half the raise"). The saved share is
-counted as savings in each month it comes in. A later change (turning 26)
+save: 0–100%, half by default ("save half the raise"). Goal contributions count toward the chosen share.
+Only the difference is added, capped at the available cash after the
+monthly buffer. The buffer is stored as a `buffer` adjustment in each
+editable month and remains part of its free balance. A later change (turning 26)
 that sets pay lower counts against it.
 
 ## Reading the year
@@ -87,8 +114,7 @@ and amount in the existing `year_plans.adjustments` JSON array. Entries
 without a kind are still one-off changes.
 
 The automatic estimate uses the median of the latest three complete months,
-or the category's default limit without history. A clearly higher amount
-from the same calendar month can raise the estimate. Known monthly bills
+or the category's default limit without history. A peak from just one prior year is used only in the higher-cost preview. Known monthly bills
 in a category set a floor. Inflation applies to the variable part. A manual
 amount replaces this estimate, including inflation and seasonality.
 Less frequent bills and one-off changes are added separately. Costs with
@@ -120,8 +146,22 @@ The card says what to do, in three parts:
 - **Goals due this year**: savings, not spending; what they need a month
   is in the savings column.
 
-Without a monthly plan, savings include what dated goals need each month
-and the chosen share of raises.
+## Funding deadlines
+
+The planner starts with each active dated goal's remaining amount, after
+money already saved and project purchases. Existing monthly allocations
+count toward the goal after subtracting deposits already made this month.
+Current deposits avoid counting the previous month's leftover twice.
+Automatic contributions use available cash in deadline order. The last
+eligible month is the one before the deadline. The planner spreads
+payments across those months and uses spare capacity in earlier months
+if later income falls short. Goals beyond this year receive a proportional
+share and show the monthly pace needed from next January.
+
+An unfunded goal is shown separately from cash deficits. Expand a goal for
+its schedule. Alternative dates use the free balance after buffers and other
+planned transfers, including later deficits. Each suggestion moves only
+that one goal. The dashboard never changes a goal date automatically.
 
 ## Big planned purchases and one-off changes
 
@@ -136,5 +176,10 @@ new rent) or less spending in a month, in a category or not.
 Save the year's forecast, even if you have no edits. In the month planner,
 *Year plan* fills the category limits, income and savings target. Existing
 allocations and loan instalments stay in place and set a lower bound for
-savings. The month planner warns about amounts outside category limits.
+savings. The import fills missing goal lines up to the remaining target.
+Review the split if existing lines leave little room. The month planner warns about amounts outside category limits.
 Assign a category in the year plan to transfer those amounts.
+
+## Development
+
+See the [annual planner roadmap and handoff](year-roadmap.md).

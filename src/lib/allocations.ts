@@ -279,7 +279,7 @@ export function movementNoteLabel(note: string | null): string | null {
   return t('allocations.leftoverFrom', { month })
 }
 
-const isLeftover = (m: SavingsMovement) => m.note?.startsWith(LEFTOVER_PREFIX) ?? false
+export const isLeftover = (m: SavingsMovement) => m.note?.startsWith(LEFTOVER_PREFIX) ?? false
 
 /** Paid in as `note` (see leftoverNote) toward `goalId`. */
 export function leftoverPaid(movements: SavingsMovement[], goalId: string, note: string): number {

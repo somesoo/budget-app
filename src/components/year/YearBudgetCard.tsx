@@ -34,10 +34,12 @@ export function YearBudgetCard() {
 function SavedSummary({ plan }: { plan: YearPlan }) {
   const { forecast, loading, error } = useYearData(yearDraftOf(plan.year, plan, personIds()))
   if (loading || error) return t('year.cardHelp')
+  const gap = forecast.funding.reduce((sum, g) => sum + (g.nextPace === null ? g.gap : 0), 0)
   const { deficits, reserve } = cashOutlook(forecast.months)
   return (
     <>
       {t('year.cardSummary', { amount: formatMoneyWhole(forecast.totals.leftover) })}
+      {gap > 0 && <span className="block text-amber-200">{t('year.fundingGap', { amount: formatMoneyWhole(gap) })}</span>}
       {deficits.length > 0 && (
         <span className="block text-amber-200">
           {t('year.firstShort', {

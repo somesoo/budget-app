@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invoiceHomePay, readInvoice } from '../lib/yearInvoice'
 import { supabase } from '../lib/supabaseClient'
 import { isMissingTable } from './useSavings'
 import type {
@@ -46,7 +47,13 @@ function normalizeSteps(raw: unknown): IncomeStep[] {
     if (typeof r.person !== 'string' || !from || !Number.isFinite(net) || net < 0) return []
     const reason = REASONS.includes(r.reason as IncomeStepReason) ? (r.reason as IncomeStepReason) : 'other'
     const contract = CONTRACTS.includes(r.contract as ContractKind) ? (r.contract as ContractKind) : null
-    return [{ person: r.person, from, net, gross, contract, reason, note: text(r.note) }]
+    const invoice = contract === 'b2b' ? readInvoice(r.invoice) : undefined
+    return [{
+      person: r.person, from, net: invoice ? invoiceHomePay(invoice) : net,
+      gross: invoice ? null : gross, contract, reason, note: text(r.note),
+      ...(invoice && { invoice }),
+      ...(contract === 'b2b' && !r.invoice && r.homeNetConfirmed === true && { homeNetConfirmed: true }),
+    }]
   })
 }
 
@@ -55,6 +62,9 @@ function normalizeAdjustments(raw: unknown): YearAdjustment[] {
     const m = month(r.month)
     const amount = Number(r.amount)
     if (!m || !Number.isFinite(amount)) return []
+    if (r.kind === 'buffer' && amount > 0) {
+      return [{ kind: 'buffer', month: m, category_id: null, amount, note: null }]
+    }
     if (r.kind === 'base') {
       return typeof r.category_id === 'string' && amount >= 0
         ? [{ kind: 'base', month: m, category_id: r.category_id, amount, note: null }]

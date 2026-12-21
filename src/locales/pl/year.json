@@ -80,16 +80,16 @@
     "context": "Year screen: raise card; {amount} is the extra pay over the year."
   },
   "raiseSplit": {
-    "message": "{save} na oszczędności, {spend} do wydania.",
-    "context": "Year screen: raise card, result of the split."
+    "message": "Wybrany udział to {save}. Po uwzględnieniu celów i dostępnej gotówki dodatkowo odłożysz {extra}.",
+    "context": "Annual planner. The selected share is {save}. After goals and cash limits, additional savings are {extra}."
   },
   "raiseNone": {
     "message": "W tym roku nie ma wpisanej podwyżki. Dodaj ją w sekcji Wynagrodzenia w roku jako zmianę z powodem Podwyżka.",
     "context": "Year screen: raise card with no raise."
   },
   "raiseRule": {
-    "message": "Popularna zasada: odkładaj co najmniej połowę każdej podwyżki, zanim się do niej przyzwyczaisz. Wydatki rosnące z każdą podwyżką to główny powód, dla którego nie przybywa oszczędności.",
-    "context": "Year screen: raise card footnote."
+    "message": "Wpłaty na cele wliczają się do wybranego udziału. Dodatkowo odkładamy tylko tyle, ile zostaje po wydatkach. Zapisane plany miesięczne zachowują własne kwoty.",
+    "context": "Annual planner. Goal contributions count toward the selected share. Extra savings are limited to what remains after expenses. Saved monthly plans keep their own amounts."
   },
   "assumptions": {
     "message": "Założenia",
@@ -344,8 +344,8 @@
     "context": "Year screen: warning."
   },
   "grossNotForB2b": {
-    "message": "Na B2B albo innej umowie netto zależy od kosztów i formy opodatkowania firmy: zmiany wpisuj niżej jako netto.",
-    "context": "Year screen: hint for contracts the calculator doesn't handle."
+    "message": "Poniżej dodaj zmianę wynagrodzenia. Na B2B możesz podać kwotę dla domu lub rozliczyć fakturę.",
+    "context": "Annual planner. Add a pay change below. For B2B enter take-home pay or work it out from an invoice."
   },
   "milestoneLimit": {
     "message": "{name} w miesiącu {month} przekracza 85 528 zł zarobione w tym roku: powyżej limitu ulga dla młodych nie działa, więc wynagrodzenie jest opodatkowane jeszcze przed 26. urodzinami.",
@@ -372,8 +372,8 @@
     "context": "Field label."
   },
   "reasonHelp": {
-    "message": "Powód to etykieta dla Ciebie. Tylko „Podwyżka” liczy się w karcie Podwyżka. Podane w brutto: netto policzy aplikacja; podane w netto: przyjmujemy tak, jak jest.",
-    "context": "Year screen: help under the reason field."
+    "message": "Tylko zmiany oznaczone jako podwyżka wpływają na regułę odkładania części podwyżki.",
+    "context": "Annual planner. Only changes marked as raises count toward the raise savings rule."
   },
   "stepContract": {
     "message": "Umowa od tego miesiąca",
@@ -464,8 +464,8 @@
     "context": "Year planner. Month balance"
   },
   "highHint": {
-    "message": "Dla każdej prognozowanej kategorii przyjmujemy co najmniej 75. percentyl z ostatnich sześciu dostępnych miesięcy. Własne kwoty i plany miesięczne zostają bez zmian. Ten wariant służy do podglądu.",
-    "context": "Year planner. For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved."
+    "message": "Podgląd uwzględnia wyższe wydatki z tego samego miesiąca oraz 75. percentyl z ostatnich sześciu miesięcy. Wpłaty, własne limity i plany miesięczne pozostają stałe. Sprawdź, czy wystarczy gotówki.",
+    "context": "Annual planner. This preview includes same-month peaks and the 75th percentile of the last six months. Contributions, manual limits and monthly plans stay fixed. Check your cash balance."
   },
   "reserve": {
     "message": "Na start potrzeba {amount} zapasu nawet po przeniesieniu wszystkich nadwyżek. Najniższe saldo · {month}.",
@@ -590,5 +590,129 @@
   "needIncome": {
     "message": "Brakuje prognozy dochodu. Wpisz wynagrodzenie, żeby sprawdzić, ile zostanie po wydatkach.",
     "context": "Year planner. No income forecast yet. Add pay to see the balance after expenses."
+  },
+  "invoiceAmount": {
+    "message": "Kwota faktury",
+    "context": "Annual planner. Invoice amount"
+  },
+  "invoiceVat": {
+    "message": "VAT w kwocie (%)",
+    "context": "Annual planner. VAT included (%)"
+  },
+  "invoiceTax": {
+    "message": "Rezerwa na podatek (%)",
+    "context": "Annual planner. Tax reserve (%)"
+  },
+  "invoiceSocial": {
+    "message": "Składki społeczne i FP",
+    "context": "Annual planner. Social contributions and FP"
+  },
+  "invoiceHealth": {
+    "message": "Składka zdrowotna",
+    "context": "Annual planner. Health insurance"
+  },
+  "invoiceCosts": {
+    "message": "Koszty firmy",
+    "context": "Annual planner. Business costs"
+  },
+  "invoiceHint": {
+    "message": "Jeśli VAT doliczasz osobno, wpisz 0% w polu VAT. Podatek szacujemy od sprzedaży bez VAT. Uzupełnij wszystkie miesięczne rezerwy według swoich warunków. To uproszczony budżet bez odliczeń.",
+    "context": "Annual planner. Enter 0% if VAT is added separately. Tax is estimated on sales excluding VAT. Enter all your monthly reserves. This budget excludes deductions."
+  },
+  "invoiceInvalid": {
+    "message": "Sprawdź kwotę, procenty od 0 do 100 i koszty. Rezerwy nie mogą przekroczyć kwoty faktury.",
+    "context": "Annual planner. Check the amount, percentages from 0 to 100 and costs. Reserves cannot exceed the invoice."
+  },
+  "invoiceResult": {
+    "message": "Dla domu {amount} · VAT, rezerwy i koszty {reserve}",
+    "context": "Annual planner. For home {amount} · VAT, reserves and costs {reserve}"
+  },
+  "invoiceLine": {
+    "message": "Faktura {amount}",
+    "context": "Annual planner. Invoice {amount}"
+  },
+  "checkB2b": {
+    "message": "Sprawdź ten wpis. Teraz cała kwota trafia do budżetu domowego. Jeśli to faktura, edytuj zmianę i wybierz „Faktura”.",
+    "context": "Annual planner. Review this entry. The full amount goes to your household. For an invoice, edit the change and choose Invoice."
+  },
+  "homeNet": {
+    "message": "Dla domu po kosztach",
+    "context": "Annual planner. Take-home pay"
+  },
+  "invoiceMode": {
+    "message": "Faktura",
+    "context": "Annual planner. Invoice"
+  },
+  "editStep": {
+    "message": "Edytuj zmianę wynagrodzenia",
+    "context": "Annual planner. Edit pay change"
+  },
+  "applyStep": {
+    "message": "Zastosuj zmianę",
+    "context": "Annual planner. Apply change"
+  },
+  "loggedPay": {
+    "message": "Wpisana wypłata {amount} zastępuje prognozę",
+    "context": "Annual planner. Recorded pay of {amount} replaces the estimate"
+  },
+  "loggedExtra": {
+    "message": "Dodatkowy wpływ {amount}",
+    "context": "Annual planner. Extra income {amount}"
+  },
+  "raiseTopUp": {
+    "message": "Dodatkowo z podwyżki {amount}",
+    "context": "Annual planner. Extra from raises {amount}"
+  },
+  "paymentGap": {
+    "message": "Jeśli ta wypłata się opóźni i wstrzymasz pozostałe wpłaty na cele, na ten miesiąc potrzebujesz {need} z rezerwy. Po uwzględnieniu wcześniejszych sald planu do pokrycia zostaje {gap}.",
+    "context": "Annual planner. If this payment is late and you pause remaining savings, this month needs {need} from reserves. After earlier projected balances, {gap} remains to cover."
+  },
+  "fundingTitle": {
+    "message": "Czy zdążysz z celami?",
+    "context": "Annual planner. Will you meet your deadlines?"
+  },
+  "fundingGap": {
+    "message": "Do terminu zabraknie {amount}",
+    "context": "Annual planner. Deadline shortfall of {amount}"
+  },
+  "fundingOK": {
+    "message": "Brak zaległości do końca roku",
+    "context": "Annual planner. No shortfall through year end"
+  },
+  "funded": {
+    "message": "· wpłaty w planie {amount}",
+    "context": "Annual planner. · planned deposits {amount}"
+  },
+  "nextPace": {
+    "message": "Po tym roku zostaje {gap}. Od stycznia potrzeba {amount} miesięcznie.",
+    "context": "Annual planner. After this year {gap} remains. You need {amount} per month from January."
+  },
+  "combinedPace": {
+    "message": "Na dalsze cele od przyszłego stycznia potrzeba łącznie {amount} miesięcznie do pierwszego terminu.",
+    "context": "Annual planner. Later goals need a combined {amount} per month from next January until the first deadline."
+  },
+  "openGoal": {
+    "message": "Otwórz cel w Oszczędnościach",
+    "context": "Annual planner. Open goal in Savings"
+  },
+  "goalFundingHint": {
+    "message": "Najpierw finansujemy najbliższe terminy. Ostatnia wpłata przypada przed miesiącem realizacji celu. Rozwiń cel, aby sprawdzić wpłaty i zmienić termin w Oszczędnościach.",
+    "context": "Annual planner. The earliest deadlines come first. The last deposit falls before the target month. Expand a goal to review deposits or change the deadline in Savings."
+  },
+  "cashBuffer": {
+    "message": "Wolna gotówka na miesiąc",
+    "context": "Annual planner. Monthly cash buffer"
+  },
+  "cashBufferHelp": {
+    "message": "Tyle spróbujemy zostawić po wpłatach na cele w każdym pozostałym miesiącu bez własnego planu. Ta kwota pozostaje w bilansie.",
+    "context": "Annual planner. Automatic savings leave this much free when possible in each remaining month without a saved plan. This amount stays in the balance."
+  },
+  "alternativeDeadline": {
+    "message": "Jeśli tylko ten cel przesuniesz, wolne środki wystarczą przed miesiącem {month}.",
+    "context": "Annual planner. If only this goal moves, spare cash can cover it before {month}."
+  },
+  "noAlternative": {
+    "message": "Tegoroczne wolne środki nie wystarczą. Zmniejsz kwotę celu albo zmień pozostałe wpłaty.",
+    "context": "Annual planner. This year’s spare cash falls short. Reduce the target or adjust other contributions."
   }
 }

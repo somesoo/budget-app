@@ -2,6 +2,7 @@ import type {
   BudgetPlan,
   Category,
   Expense,
+  Income,
   IncomeStep,
   Person,
   RecurringCost,
@@ -9,7 +10,9 @@ import type {
   YearPersonFacts,
   YearPlan,
 } from '../types'
-import { monthKeyOfDate, roundMoney, shiftMonth, type MonthKey } from './calculations'
+import { fundYearGoals, type GoalFunding } from './yearFunding'
+import { invoiceHomePay } from './yearInvoice'
+import { incomeMonth, monthKeyOfDate, roundMoney, shiftMonth, type MonthKey } from './calculations'
 import { annualBills, isSeasonal, normalizeNote, quantile } from './patterns'
 import { isCalculable, netSchedule, type MonthPay, type PersonPayFacts } from './plPay'
 import { sameCalendarMonth, type PlanBaseline } from './planning'
@@ -59,7 +62,7 @@ export function payInMonth(
 ): number {
   let pay = base ?? 0
   for (const { s } of byMonth(steps)) {
-    if (s.person === person && s.from <= month) pay = s.net
+    if (s.person === person && s.from <= month) pay = s.invoice ? invoiceHomePay(s.invoice) : s.net
   }
   return pay
 }
@@ -74,6 +77,8 @@ export interface YearIncome {
    * when none of their months is worked out.
    */
   computed: Record<Person, (MonthPay | null)[] | null>
+  /** Confirmed regular pay by budget month, plus separately logged one-offs. */
+  entries: { person: Person; month: MonthKey; pay: number | null; extra: number }[]
   /** The household's net pay per month. */
   total: number[]
   /** The household's net pay over the year. */
@@ -97,10 +102,12 @@ export function yearIncome(args: {
   basePay: Record<Person, number | null>
   steps: IncomeStep[]
   facts?: YearPersonFacts[]
+  logged?: Income[]
 }): YearIncome {
   const months = yearMonths(args.year)
   const byPerson: Record<Person, number[]> = {}
   const computed: Record<Person, (MonthPay | null)[] | null> = {}
+  const entries: YearIncome['entries'] = []
   const ordered = byMonth(args.steps)
   for (const p of args.people) {
     const f = args.facts?.find((x) => x.person === p) ?? null
@@ -110,14 +117,26 @@ export function yearIncome(args: {
       : null
     const gross = months.map(() => 0)
     const contracts: ('employment' | 'mandate' | null)[] = months.map(() => null)
+    const confirmed = months.map((month) => {
+      const rows = args.logged?.filter((x) => x.person === p && incomeMonth(x) === month) ?? []
+      const regular = rows.filter((x) => !x.one_off)
+      const sum = (items: Income[]) => roundMoney(items.reduce((a, x) => a + x.amount, 0))
+      const pay = regular.length ? sum(regular) : null
+      const extra = sum(rows.filter((x) => x.one_off))
+      if (rows.length) entries.push({ person: p, month, pay, extra })
+      return { pay, extra, priorYear: regular.length > 0 && regular.every((x) => x.income_date.slice(0, 4) < String(args.year)) }
+    })
     const manual = months.map((m, i) => {
+      // A December cheque assigned to January must not consume January's tax relief.
+      if (confirmed[i].priorYear) return confirmed[i].pay
       let contract = f?.contract ?? null
       let state: { gross: number } | { net: number } =
         f?.gross && isCalculable(contract) ? { gross: f.gross } : { net: args.basePay[p] ?? 0 }
       for (const { s } of ordered) {
         if (s.person !== p || s.from > m) continue
         if (s.contract) contract = s.contract
-        if (s.gross && isCalculable(contract)) state = { gross: s.gross }
+        if (s.invoice) state = { net: invoiceHomePay(s.invoice) }
+        else if (s.gross && isCalculable(contract)) state = { gross: s.gross }
         else if (!s.gross || s.net > 0) state = { net: s.net }
       }
       if ('gross' in state && calc && isCalculable(contract)) {
@@ -130,10 +149,10 @@ export function yearIncome(args: {
     })
     const schedule = calc && gross.some((g) => g > 0) ? netSchedule(args.year, gross, calc, contracts) : null
     computed[p] = schedule ? schedule.map((x, i) => (manual[i] === null ? x : null)) : null
-    byPerson[p] = months.map((_, i) => roundMoney(manual[i] ?? schedule?.[i].net ?? 0))
+    byPerson[p] = months.map((_, i) => roundMoney((confirmed[i].pay ?? manual[i] ?? schedule?.[i].net ?? 0) + confirmed[i].extra))
   }
   const total = months.map((_, i) => roundMoney(args.people.reduce((sum, p) => sum + byPerson[p][i], 0)))
-  return { months, byPerson, computed, total, yearTotal: roundMoney(total.reduce((a, b) => a + b, 0)) }
+  return { months, byPerson, computed, entries, total, yearTotal: roundMoney(total.reduce((a, b) => a + b, 0)) }
 }
 
 export interface RaiseEffect {
@@ -159,6 +178,7 @@ export function raiseEffect(args: {
   basePay: Record<Person, number | null>
   steps: IncomeStep[]
   facts?: YearPersonFacts[]
+  logged?: Income[]
   /** Percent of the extra to save, 0–100. */
   saveShare: number
 }): RaiseEffect {
@@ -317,6 +337,7 @@ export interface MonthActual {
   income: number
   /** Put into savings: deposits minus withdrawals. */
   saved: number
+  goalDeposits?: Record<string, number>
 }
 
 export interface YearMonth {
@@ -337,7 +358,11 @@ export interface YearMonth {
   highByCategory: Record<string, number>
   /** Known bills with no category, and adjustments not tied to one. */
   other: number
-  /** Put aside: the month's plan, else what dated goals need plus the raise's share. */
+  /** Extra savings above dated goals toward the chosen share of a raise. */
+  raiseTopUp: number
+  /** Minimum unassigned cash requested before optional savings. */
+  buffer: number
+  /** Total saved, including dated goals. */
   savings: number
   /** income − spending − savings; below zero the month comes up short. */
   leftover: number
@@ -349,6 +374,7 @@ export interface YearMonth {
 export interface YearForecast {
   months: YearMonth[]
   events: YearEvent[]
+  funding: GoalFunding[]
   totals: { income: number; spending: number; spendingHigh: number; savings: number; leftover: number }
   /** Months whose leftover is below zero. */
   short: MonthKey[]
@@ -387,8 +413,8 @@ export function setCategoryBase(
 export function pricierYear(forecast: YearForecast): YearForecast {
   let cumulative = 0
   const months = forecast.months.map((m) => {
-    const leftover = m.income - m.spendingHigh - m.savings
-    cumulative += leftover
+    const leftover = roundMoney(m.income - m.spendingHigh - m.savings)
+    cumulative = roundMoney(cumulative + leftover)
     return { ...m, spending: m.spendingHigh, byCategory: m.highByCategory, leftover, cumulative }
   })
   return {
@@ -405,7 +431,7 @@ export function cashOutlook(months: YearMonth[]) {
   let reserve = 0
   let lowest: MonthKey | null = null
   for (const m of ahead) {
-    balance += m.leftover
+    balance = roundMoney(balance + m.leftover)
     if (balance < -reserve) {
       reserve = -balance
       lowest = m.month
@@ -462,6 +488,7 @@ export function yearForecast(args: {
   const histOf = new Map(baseline.categories.map((b) => [b.category.id, [...b.history]]))
   const knownIds = new Set(args.categories.map((c) => c.id))
   const changes = args.adjustments.filter((a) => !a.kind)
+  const buffers = new Map(args.adjustments.filter((a) => a.kind === 'buffer').map((a) => [a.month, a.amount]))
   const bases = new Map(args.adjustments.filter((a) => a.kind === 'base').map((a) => [a.month + ':' + a.category_id, a.amount]))
   const share = Math.min(Math.max(args.raiseSaveShare, 0), 100) / 100
 
@@ -544,16 +571,6 @@ export function yearForecast(args: {
   events.sort((a, b) => a.month.localeCompare(b.month) || b.amount - a.amount)
   const counted = [...events.filter((e) => e.kind === 'bill'), ...monthlyBills]
 
-  // what dated goals need a month, from now until their date
-  const goalNeed = (m: MonthKey) =>
-    args.goals.reduce((sum, g) => {
-      const st = g.status
-      const d = g.goal.target_date
-      if (g.goal.archived || !d || (st.kind !== 'on-track' && st.kind !== 'behind')) return sum
-      return m >= now && m <= d.slice(0, 7) ? sum + st.neededPerMonth : sum
-    }, 0)
-
-  let cumulative = 0
   const out: YearMonth[] = months.map((m, i) => {
     const status: MonthStatus = m < now ? 'past' : m === now ? 'current' : 'future'
     const plan = planOf.get(m) ?? null
@@ -573,8 +590,10 @@ export function yearForecast(args: {
       const last = sameCalendarMonth(baseline.months, history, m)
       const seasonal = isSeasonal(last, base) ? growVariable(last!) : 0
       const manual = bases.get(m + ':' + c.id)
-      const ordinary = manual === undefined ? Math.max(growVariable(base), seasonal) : Math.max(floor, manual)
-      const high = manual !== undefined ? ordinary : Math.max(ordinary, growVariable(history.length ? quantile(history.slice(-6), 0.75) : base))
+      // A single year provides at most one observation per calendar month.
+      // Keep isolated peaks in the stress scenario only.
+      const ordinary = manual === undefined ? growVariable(base) : Math.max(floor, manual)
+      const high = manual !== undefined ? ordinary : Math.max(ordinary, seasonal, growVariable(history.length ? quantile(history.slice(-6), 0.75) : base))
       const bills = monthEvents.filter((e) => e.categoryId === c.id).reduce((s, e) => s + e.amount, 0)
       const adjust = monthChanges.filter((a) => a.category_id === c.id).reduce((s, a) => s + a.amount, 0)
       const amount = (estimate: number) => {
@@ -600,18 +619,10 @@ export function yearForecast(args: {
     const spendingHigh = total(highByCategory) + other
 
     const forecastIncome = args.income[i] ?? 0
-    const income = whole(
+    const income = roundMoney(
       status === 'past' && actual ? actual.income : plan && plan.income > 0 ? plan.income : forecastIncome,
     )
-    const savings = whole(
-      status === 'past' && actual
-        ? actual.saved
-        : plan
-          ? plan.savings
-          : goalNeed(m) + Math.max(args.raisePerMonth[i] ?? 0, 0) * share,
-    )
-    const leftover = income - spending - savings
-    cumulative += leftover
+    const savings = status === 'past' ? actual?.saved ?? 0 : Math.max(plan?.savings ?? 0, actual?.saved ?? 0)
     return {
       month: m,
       status,
@@ -625,16 +636,31 @@ export function yearForecast(args: {
       highByCategory,
       other,
       savings,
-      leftover,
-      cumulative,
+      buffer: plan || status === 'past' ? 0 : buffers.get(m) ?? 0,
+      raiseTopUp: 0,
+      leftover: 0,
+      cumulative: 0,
       actual,
     }
   })
 
-  const sum = (f: (x: YearMonth) => number) => out.reduce((s, x) => s + f(x), 0)
+  const funding = fundYearGoals(out, args.goals, planOf)
+  let cumulative = 0
+  for (const [i, m] of out.entries()) {
+    if (m.status !== 'past' && !m.planned) {
+      m.savings = roundMoney(m.savings + funding.reduce((s, g) => s + g.contributions[i], 0))
+      const target = roundMoney(Math.max(0, args.raisePerMonth[i] ?? 0) * share)
+      m.raiseTopUp = roundMoney(Math.max(0, Math.min(target, m.income - m.spending - m.buffer) - m.savings))
+      m.savings = roundMoney(m.savings + m.raiseTopUp)
+    }
+    m.leftover = roundMoney(m.income - m.spending - m.savings)
+    m.cumulative = cumulative = roundMoney(cumulative + m.leftover)
+  }
+  const sum = (f: (x: YearMonth) => number) => roundMoney(out.reduce((s, x) => s + f(x), 0))
   return {
     months: out,
     events,
+    funding,
     totals: {
       income: sum((x) => x.income),
       spending: sum((x) => x.spending),

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Annual cash flow.** Reconcile income by person and budget month,
+  calculate take-home amounts from B2B invoices and check payment delays.
+  Reserve free cash before allocating savings. Review goal shortfalls,
+  alternative deadlines and next year's required pace. See the
+  [implementation checklist](docs/year-roadmap.md).
+
 - **The year.** Budget → *Plan the year*: pay per person through the year, worked
   out from gross by Polish rules (ZUS, health, PIT, the relief for the young
   and for students) with the months it changes, how a

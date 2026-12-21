@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetPlan, Category, Expense, IncomeStep, RecurringCost, YearPersonFacts } from '../types'
+import { invoiceHomePay, readInvoice } from './yearInvoice'
+import { addYearAllocations, alternativeDeadline, paymentGap } from './yearFunding'
 import type { PlanBaseline } from './planning'
 import type { GoalSummary } from './savings'
 import {
@@ -233,12 +235,13 @@ describe('dueDatesInYear', () => {
 })
 
 describe('yearForecast', () => {
-  it('expects the usual month, and December like last December', () => {
+  it('reserves a single December peak for the stress scenario', () => {
     const f = yearForecast({ ...base, baseline: baseline() })
     expect(f.months[0].byCategory).toEqual({ food: 1000, car: 200 })
-    expect(f.months[11].byCategory.food).toBe(2500)
+    expect(f.months[11].byCategory.food).toBe(1000)
+    expect(pricierYear(f).months[11].byCategory.food).toBe(2500)
     expect(f.months[0].leftover).toBe(6000 - 1200)
-    expect(f.totals.spending).toBe(11 * 1200 + 2700)
+    expect(f.totals.spending).toBe(12 * 1200)
     expect(f.short).toEqual([])
   })
 
@@ -276,10 +279,10 @@ describe('yearForecast', () => {
     expect(m.leftover).toBe(6500 - 950 - 1000)
   })
 
-  it('saves the share of a raise and what dated goals need', () => {
+  it('funds goals before the due month and counts them toward the raise share', () => {
     const goal = {
       goal: { id: 'g', name: 'Laptop', target_amount: 3000, target_date: '2027-06-30', archived: false },
-      status: { kind: 'on-track', neededPerMonth: 500 },
+      remaining: 3000, status: { kind: 'on-track', neededPerMonth: 500 },
     } as unknown as GoalSummary
     const f = yearForecast({
       ...base,
@@ -287,8 +290,9 @@ describe('yearForecast', () => {
       raisePerMonth: [0, 0, 0, ...Array(9).fill(1000)],
       goals: [goal],
     })
-    expect(f.months[0].savings).toBe(500)
-    expect(f.months[3].savings).toBe(1000)
+    expect(f.months[0].savings).toBe(600)
+    expect(f.months[3].savings).toBe(600)
+    expect(f.funding[0].contributions[5]).toBe(0)
     expect(f.months[6].savings).toBe(500)
     expect(f.events.find((e) => e.kind === 'goal')).toMatchObject({ month: '2027-06', name: 'Laptop', amount: 3000 })
   })
@@ -550,5 +554,106 @@ describe('annual spending decisions', () => {
     expect(high.short).toContain('2027-01')
     expect(high.months[11].cumulative).toBe(high.totals.leftover)
     expect(high.totals.spending).toBe(f.totals.spendingHigh)
+  })
+})
+
+describe('annual cash and deadlines', () => {
+  const invoice = { amount: 12300, vatIncluded: 23, tax: 10, social: 1000, health: 700, costs: 200 }
+  const goal = (id: string, remaining: number, due: string) => ({
+    goal: { id, name: id, target_date: due + '-01', target_amount: remaining, archived: false },
+    remaining,
+  } as GoalSummary)
+
+  it('keeps prior-year pay out of payroll limits while retaining other people and bonuses', () => {
+    const row = { id: 'pay', person: 'p', income_date: '2026-12-29', for_month: '2027-01',
+      note: null, amount: 7000, one_off: false, created_at: '' }
+    const income = yearIncome({
+      year: 2027, people: ['p', 'q'], basePay: { p: 0, q: 2000 }, steps: [],
+      facts: [{ person: 'p', gross: 18000, contract: 'mandate', turns26: '2028-05', studentUntil: '2028-01', pit2: false }],
+      logged: [row, { ...row, amount: 500, one_off: true }, { ...row, amount: 25, one_off: true, for_month: '2027-02' }],
+    })
+    expect(income.total.slice(0, 5)).toEqual([9500, 20025, 20000, 20000, 20000])
+    expect(income.computed.p?.[0]).toBeNull()
+    expect(income.computed.p?.[5]?.tax).toBeGreaterThan(0)
+  })
+
+  it('derives home pay from the saved invoice, even if the cached net is stale', () => {
+    expect(readInvoice(JSON.parse(JSON.stringify(invoice)))).toEqual(invoice)
+    expect(invoiceHomePay(invoice)).toBe(7100)
+    expect(invoiceHomePay({ ...invoice, vatIncluded: 0 })).toBe(9170)
+    const result = yearIncome({ year: base.year, people: ['a'], basePay: { a: 4000 },
+      steps: [{ ...step('a', '2027-03', 12300), contract: 'b2b', invoice }] })
+    expect(result.byPerson.a.slice(1, 4)).toEqual([4000, 7100, 7100])
+    expect(readInvoice(null)).toBeUndefined()
+    expect(readInvoice({})).toBeUndefined()
+    for (const bad of [{ tax: -1 }, { costs: Infinity }, { social: 20000 }, { vatIncluded: 101 }]) {
+      expect(readInvoice({ ...invoice, ...bad })).toBeUndefined()
+    }
+  })
+
+  it('prioritises nearer dates, recovers spare capacity and discloses unmet targets', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), income: [1900, 1200, 1400, ...Array(9).fill(1200)],
+      goals: [goal('later', 500, '2027-04'), goal('first', 600, '2027-03'), goal('now', 100, '2027-01')] })
+    expect(f.funding.map((g) => [g.id, g.funded, g.gap])).toEqual([
+      ['now', 0, 100], ['first', 600, 0], ['later', 300, 200],
+    ])
+    expect(f.months.slice(0, 3).map((m) => m.savings)).toEqual([700, 0, 200])
+    expect(f.short).toEqual([])
+  })
+
+  it('counts planned deposits once, subtracting what was already posted this month', () => {
+    const plan = { month: '2027-01', income: 3000, savings: 400, limits: {},
+      allocations: [{ goal_id: 'bike', amount: 400, account_id: null }] } as BudgetPlan
+    const f = yearForecast({ ...base, baseline: baseline(), now: '2027-01', plans: [plan],
+      goals: [goal('bike', 600, '2027-03')],
+      actuals: { '2027-01': { saved: 150, spent: 0, byCategory: {}, income: 0, goalDeposits: { bike: 150 } } },
+    })
+    expect(f.funding[0].contributions.slice(0, 3)).toEqual([250, 350, 0])
+    expect(f.totals.savings).toBe(750)
+  })
+
+  it('shows the remaining pace for next year without exceeding available cash', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), income: Array(12).fill(1300),
+      goals: [goal('later', 2200, '2028-06')], raisePerMonth: Array(12).fill(1000) })
+    expect(f.funding[0]).toMatchObject({ funded: 1200, gap: 1000, nextPace: 200 })
+    expect(f.totals.leftover).toBe(0)
+    expect(f.months[0].raiseTopUp).toBe(0)
+  })
+
+  it('protects the cash buffer before both goal deposits and extra savings', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), income: Array(12).fill(2100),
+      goals: [goal('trip', 800, '2027-02')], raisePerMonth: [4000, 4000],
+      adjustments: ['2027-01', '2027-02'].map((month) =>
+        ({ kind: 'buffer', month, amount: 350, category_id: null, note: null })) })
+    expect(f.funding[0].gap).toBe(250)
+    expect(f.months[0]).toMatchObject({ savings: 550, leftover: 350, raiseTopUp: 0 })
+    expect(f.months[1]).toMatchObject({ savings: 550, leftover: 350, raiseTopUp: 550 })
+  })
+
+  it('imports only missing allocations into the space left by loan instalments', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), goals: [goal('trip', 800, '2027-02')] })
+    const existing = [{ loan_id: 'loan', goal_id: 'trip', amount: 100, account_id: 'a' }]
+    const imported = addYearAllocations(f.months[0], 0, f.funding, existing, () => 'b')
+    expect(imported).toEqual([...existing, { goal_id: 'trip', account_id: 'b', amount: 700 }])
+    expect(addYearAllocations(f.months[0], 0, f.funding, imported, () => 'b')).toEqual(imported)
+    expect(existing).toHaveLength(1)
+  })
+
+  it('suggests a later deadline only after the remaining amount fits above the buffer', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), income: Array(12).fill(1500),
+      goals: [goal('trip', 250, '2027-01')],
+      adjustments: [{ kind: 'buffer', month: '2027-01', amount: 100, category_id: null, note: null }] })
+    expect(alternativeDeadline(f.months, f.funding[0])).toBe('2027-03')
+    expect(alternativeDeadline(f.months, { ...f.funding[0], gap: 5000 })).toBeNull()
+    const tight = f.months.map((m, i) => i === 2 ? { ...m, leftover: -400 } : m)
+    expect(alternativeDeadline(tight, f.funding[0])).toBe('2027-05')
+    expect(f.funding[0].due).toBe('2027-01')
+  })
+
+  it('simulates one missing payment after pausing transfers and using prior balances', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), income: [1400, 4000, ...Array(10).fill(1200)],
+      raisePerMonth: [0, 1000] })
+    expect(paymentGap(f.months, 1, 3500)).toEqual({ need: 700, uncovered: 500 })
+    expect(f.months[1].savings).toBe(500)
   })
 })

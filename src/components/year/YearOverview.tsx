@@ -244,6 +244,14 @@ export function YearOverview({ forecast, categories, adjustments, high, onHigh, 
               <dd>{signed(selected.leftover)}</dd>
             </div>
           </dl>
+          {selected.status !== 'past' && forecast.funding.map((g) => g.contributions[index] > 0 && (
+            <p key={g.id} className="mt-1 flex justify-between gap-2 text-xs text-slate-300">
+              <span>{g.name}</span><span>{money(g.contributions[index])}</span>
+            </p>
+          ))}
+          {selected.raiseTopUp > 0 && (
+            <p className="mt-1 text-xs text-slate-300">{t('year.raiseTopUp', { amount: money(selected.raiseTopUp) })}</p>
+          )}
           {selected.status === 'current' && selected.actual && (
             <p className="mt-2 text-xs text-muted">
               {t('year.logged', { amount: money(selected.actual.spent) })}

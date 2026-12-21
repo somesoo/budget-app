@@ -80,16 +80,16 @@
     "context": "Year screen: raise card; {amount} is the extra pay over the year."
   },
   "raiseSplit": {
-    "message": "{save} saved, {spend} to spend.",
-    "context": "Year screen: raise card, result of the split."
+    "message": "The selected share is {save}. After goals and cash limits, additional savings are {extra}.",
+    "context": "Annual planner. The selected share is {save}. After goals and cash limits, additional savings are {extra}."
   },
   "raiseNone": {
     "message": "No raise entered for this year. Add one under Pay through the year as a change with the reason Raise.",
     "context": "Year screen: raise card with no raise."
   },
   "raiseRule": {
-    "message": "A common rule: save at least half of every raise before you get used to it. Spending that grows with each raise is what keeps people from getting ahead.",
-    "context": "Year screen: raise card footnote."
+    "message": "Goal contributions count toward the selected share. Extra savings are limited to what remains after expenses. Saved monthly plans keep their own amounts.",
+    "context": "Annual planner. Goal contributions count toward the selected share. Extra savings are limited to what remains after expenses. Saved monthly plans keep their own amounts."
   },
   "assumptions": {
     "message": "Assumptions",
@@ -344,8 +344,8 @@
     "context": "Year screen: warning."
   },
   "grossNotForB2b": {
-    "message": "On B2B or another contract, net depends on the business's costs and taxes: enter changes in net pay below.",
-    "context": "Year screen: hint for contracts the calculator doesn't handle."
+    "message": "Add a pay change below. For B2B enter take-home pay or work it out from an invoice.",
+    "context": "Annual planner. Add a pay change below. For B2B enter take-home pay or work it out from an invoice."
   },
   "milestoneLimit": {
     "message": "{name} passes 85,528 zł earned this year in {month}: above it the relief for the young doesn’t cover pay, so it’s taxed even before 26.",
@@ -372,8 +372,8 @@
     "context": "Field label."
   },
   "reasonHelp": {
-    "message": "The reason is a label for you. Only “Raise” counts in the raise card. Given in gross, the app works out the net; given in net, it’s used as it is.",
-    "context": "Year screen: help under the reason field."
+    "message": "Only changes marked as raises count toward the raise savings rule.",
+    "context": "Annual planner. Only changes marked as raises count toward the raise savings rule."
   },
   "stepContract": {
     "message": "Contract from this month",
@@ -464,8 +464,8 @@
     "context": "Year planner. Month balance"
   },
   "highHint": {
-    "message": "For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved.",
-    "context": "Year planner. For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved."
+    "message": "This preview includes same-month peaks and the 75th percentile of the last six months. Contributions, manual limits and monthly plans stay fixed. Check your cash balance.",
+    "context": "Annual planner. This preview includes same-month peaks and the 75th percentile of the last six months. Contributions, manual limits and monthly plans stay fixed. Check your cash balance."
   },
   "reserve": {
     "message": "You need {amount} at the start, even if you keep all surpluses. Lowest running balance in {month}.",
@@ -590,5 +590,129 @@
   "needIncome": {
     "message": "No income forecast yet. Add pay to see the balance after expenses.",
     "context": "Year planner. No income forecast yet. Add pay to see the balance after expenses."
+  },
+  "invoiceAmount": {
+    "message": "Invoice amount",
+    "context": "Annual planner. Invoice amount"
+  },
+  "invoiceVat": {
+    "message": "VAT included (%)",
+    "context": "Annual planner. VAT included (%)"
+  },
+  "invoiceTax": {
+    "message": "Tax reserve (%)",
+    "context": "Annual planner. Tax reserve (%)"
+  },
+  "invoiceSocial": {
+    "message": "Social contributions and FP",
+    "context": "Annual planner. Social contributions and FP"
+  },
+  "invoiceHealth": {
+    "message": "Health insurance",
+    "context": "Annual planner. Health insurance"
+  },
+  "invoiceCosts": {
+    "message": "Business costs",
+    "context": "Annual planner. Business costs"
+  },
+  "invoiceHint": {
+    "message": "Enter 0% if VAT is added separately. Tax is estimated on sales excluding VAT. Enter all your monthly reserves. This budget excludes deductions.",
+    "context": "Annual planner. Enter 0% if VAT is added separately. Tax is estimated on sales excluding VAT. Enter all your monthly reserves. This budget excludes deductions."
+  },
+  "invoiceInvalid": {
+    "message": "Check the amount, percentages from 0 to 100 and costs. Reserves cannot exceed the invoice.",
+    "context": "Annual planner. Check the amount, percentages from 0 to 100 and costs. Reserves cannot exceed the invoice."
+  },
+  "invoiceResult": {
+    "message": "For home {amount} · VAT, reserves and costs {reserve}",
+    "context": "Annual planner. For home {amount} · VAT, reserves and costs {reserve}"
+  },
+  "invoiceLine": {
+    "message": "Invoice {amount}",
+    "context": "Annual planner. Invoice {amount}"
+  },
+  "checkB2b": {
+    "message": "Review this entry. The full amount goes to your household. For an invoice, edit the change and choose Invoice.",
+    "context": "Annual planner. Review this entry. The full amount goes to your household. For an invoice, edit the change and choose Invoice."
+  },
+  "homeNet": {
+    "message": "Take-home pay",
+    "context": "Annual planner. Take-home pay"
+  },
+  "invoiceMode": {
+    "message": "Invoice",
+    "context": "Annual planner. Invoice"
+  },
+  "editStep": {
+    "message": "Edit pay change",
+    "context": "Annual planner. Edit pay change"
+  },
+  "applyStep": {
+    "message": "Apply change",
+    "context": "Annual planner. Apply change"
+  },
+  "loggedPay": {
+    "message": "Recorded pay of {amount} replaces the estimate",
+    "context": "Annual planner. Recorded pay of {amount} replaces the estimate"
+  },
+  "loggedExtra": {
+    "message": "Extra income {amount}",
+    "context": "Annual planner. Extra income {amount}"
+  },
+  "raiseTopUp": {
+    "message": "Extra from raises {amount}",
+    "context": "Annual planner. Extra from raises {amount}"
+  },
+  "paymentGap": {
+    "message": "If this payment is late and you pause remaining savings, this month needs {need} from reserves. After earlier projected balances, {gap} remains to cover.",
+    "context": "Annual planner. If this payment is late and you pause remaining savings, this month needs {need} from reserves. After earlier projected balances, {gap} remains to cover."
+  },
+  "fundingTitle": {
+    "message": "Will you meet your deadlines?",
+    "context": "Annual planner. Will you meet your deadlines?"
+  },
+  "fundingGap": {
+    "message": "Deadline shortfall of {amount}",
+    "context": "Annual planner. Deadline shortfall of {amount}"
+  },
+  "fundingOK": {
+    "message": "No shortfall through year end",
+    "context": "Annual planner. No shortfall through year end"
+  },
+  "funded": {
+    "message": "· planned deposits {amount}",
+    "context": "Annual planner. · planned deposits {amount}"
+  },
+  "nextPace": {
+    "message": "After this year {gap} remains. You need {amount} per month from January.",
+    "context": "Annual planner. After this year {gap} remains. You need {amount} per month from January."
+  },
+  "combinedPace": {
+    "message": "Later goals need a combined {amount} per month from next January until the first deadline.",
+    "context": "Annual planner. Later goals need a combined {amount} per month from next January until the first deadline."
+  },
+  "openGoal": {
+    "message": "Open goal in Savings",
+    "context": "Annual planner. Open goal in Savings"
+  },
+  "goalFundingHint": {
+    "message": "The earliest deadlines come first. The last deposit falls before the target month. Expand a goal to review deposits or change the deadline in Savings.",
+    "context": "Annual planner. The earliest deadlines come first. The last deposit falls before the target month. Expand a goal to review deposits or change the deadline in Savings."
+  },
+  "cashBuffer": {
+    "message": "Monthly cash buffer",
+    "context": "Annual planner. Monthly cash buffer"
+  },
+  "cashBufferHelp": {
+    "message": "Automatic savings leave this much free when possible in each remaining month without a saved plan. This amount stays in the balance.",
+    "context": "Annual planner. Automatic savings leave this much free when possible in each remaining month without a saved plan. This amount stays in the balance."
+  },
+  "alternativeDeadline": {
+    "message": "If only this goal moves, spare cash can cover it before {month}.",
+    "context": "Annual planner. If only this goal moves, spare cash can cover it before {month}."
+  },
+  "noAlternative": {
+    "message": "This year’s spare cash falls short. Reduce the target or adjust other contributions.",
+    "context": "Annual planner. This year’s spare cash falls short. Reduce the target or adjust other contributions."
   }
 }

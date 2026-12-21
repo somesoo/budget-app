@@ -1,4 +1,6 @@
-import { Plus, Trash, Warning } from '@phosphor-icons/react'
+import { InvoiceFields } from './InvoiceFields'
+import { invoiceHomePay, readInvoice } from '../../lib/yearInvoice'
+import { PencilSimple, Plus, Trash, Warning } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MoneyInput } from '../budget/MoneyInput'
 import { Segments, Select } from '../savings/fields'
@@ -140,6 +142,12 @@ interface Props {
 export function PayCard({ draft, onChange, data }: Props) {
   const [adding, setAdding] = useState<IncomeStep | null>(null)
 
+  const [editing, setEditing] = useState<number | null>(null)
+  const close = () => {
+    setEditing(null)
+    setAdding(null)
+  }
+
   const setFacts = (person: Person, patch: Partial<YearPersonFacts>) =>
     onChange({
       ...draft,
@@ -156,9 +164,17 @@ export function PayCard({ draft, onChange, data }: Props) {
   const stepContract = (step: IncomeStep) => {
     if (step.contract) return step.contract
     const f = draft.people.find((p) => p.person === step.person)
-    return f ? contractAt(f, draft.income_steps, step.from) : null
+    return f ? contractAt(f, draft.income_steps.filter((_, i) => i !== editing), step.from) : null
+  }
+  const updateStep = (step: IncomeStep) => {
+    const contract = stepContract(step)
+    setAdding({
+      ...step, gross: isCalculable(contract) ? step.gross : null,
+      invoice: contract === 'b2b' ? step.invoice : undefined,
+    })
   }
   const startStep = (step: Partial<IncomeStep>) => {
+    setEditing(null)
     const person = step.person ?? data.people[0]
     const gross = grossOf(person)
     setAdding({
@@ -172,6 +188,23 @@ export function PayCard({ draft, onChange, data }: Props) {
     })
   }
 
+  const b2b = adding && stepContract(adding) === 'b2b'
+  const invoice = b2b ? adding.invoice : undefined
+  const grossMode = adding && isCalculable(stepContract(adding)) && adding.gross != null
+  const saveStep = () => {
+    if (!adding) return
+    const next: IncomeStep = {
+      ...adding,
+      gross: grossMode ? adding.gross : null,
+      contract: b2b ? 'b2b' : adding.contract,
+      net: invoice ? invoiceHomePay(invoice) : adding.net,
+      invoice, homeNetConfirmed: b2b && !invoice ? true : undefined,
+    }
+    const income_steps = [...draft.income_steps]
+    income_steps[editing ?? income_steps.length] = next
+    onChange({ ...draft, income_steps })
+    close()
+  }
   return (
     <section id="year-pay" className="scroll-mt-4 rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
       <h2 className="text-base font-semibold text-white">{t('year.payTitle')}</h2>
@@ -183,6 +216,7 @@ export function PayCard({ draft, onChange, data }: Props) {
         {draft.people.map((facts) => {
           const base = data.basePay[facts.person]
           const pay = data.income.byPerson[facts.person] ?? []
+          const entries = data.income.entries.filter((e) => e.person === facts.person && e.month >= currentMonthKey())
           const total = pay.reduce((a, b) => a + b, 0)
           return (
             <div key={facts.person} className="rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/5">
@@ -197,6 +231,13 @@ export function PayCard({ draft, onChange, data }: Props) {
                   ? t('year.noPay')
                   : t('year.usualPay', { amount: formatMoneyWhole(base) })}
               </p>
+              {entries.map((e) => (
+                <p key={e.month} className="mt-2 text-xs text-accent-soft">
+                  {formatMonth(e.month)}
+                  {e.pay !== null && ' · ' + t('year.loggedPay', { amount: formatMoneyWhole(e.pay) })}
+                  {e.extra > 0 && ' · ' + t('year.loggedExtra', { amount: formatMoneyWhole(e.extra) })}
+                </p>
+              ))}
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <MonthField
                   label={t('year.turns26')}
@@ -356,11 +397,21 @@ export function PayCard({ draft, onChange, data }: Props) {
                 <span className="block text-xs text-muted">
                   {t(reasonLabel[s.reason])}
                   {s.contract ? ` · ${t(contractLabel[s.contract])}` : ''}
+                  {s.invoice && ' · ' + t('year.invoiceLine', { amount: formatMoneyWhole(s.invoice.amount) })}
                   {s.note ? ` · ${s.note}` : ''}
                 </span>
+                {stepContract(s) === 'b2b' && !s.invoice && !s.homeNetConfirmed && (
+                  <span className="block text-xs text-amber-200">{t('year.checkB2b')}</span>
+                )}
               </span>
+              <button type="button" aria-label={t('year.editStep')} disabled={!!adding}
+                onClick={() => { setEditing(i); setAdding(s) }}
+                className="rounded-full p-2 text-accent-soft disabled:opacity-40">
+                <PencilSimple aria-hidden />
+              </button>
               <button
                 type="button"
+                disabled={!!adding}
                 onClick={() => removeStep(i)}
                 aria-label={t('year.remove')}
                 className="rounded-full p-2 text-muted active:bg-white/10"
@@ -380,8 +431,8 @@ export function PayCard({ draft, onChange, data }: Props) {
                 <span className="text-xs text-muted">{t('year.who')}</span>
                 <Select
                   value={adding.person}
-                  onChange={(person) => setAdding({
-                    ...adding, person, gross: grossOf(person), net: data.basePay[person] ?? 0,
+                  onChange={(person) => updateStep({
+                    ...adding, person, invoice: undefined, gross: grossOf(person), net: data.basePay[person] ?? 0,
                     reason: grossOf(person) || data.basePay[person] ? 'raise' : 'new_job',
                   })}
                 >
@@ -399,7 +450,7 @@ export function PayCard({ draft, onChange, data }: Props) {
               years={yearRange(draft.year - 1, draft.year)}
               clearable={false}
               value={adding.from}
-              onChange={(from) => from && setAdding({ ...adding, from })}
+              onChange={(from) => from && updateStep({ ...adding, from })}
             />
             </div>
             <label className="col-span-2 grid gap-1">
@@ -408,9 +459,7 @@ export function PayCard({ draft, onChange, data }: Props) {
                 value={adding.contract ?? ''}
                 onChange={(v) => {
                   const contract = v ? (v as ContractKind) : null
-                  const next = { ...adding, contract }
-                  // the calculator can't work out B2B or other: those are given net
-                  setAdding(isCalculable(stepContract(next)) ? next : { ...next, gross: null })
+                  updateStep({ ...adding, contract, reason: contract && contract !== adding.contract ? 'new_job' : adding.reason })
                 }}
               >
                 <option value="">{t('year.stepContractSame')}</option>
@@ -435,16 +484,36 @@ export function PayCard({ draft, onChange, data }: Props) {
                 />
               </div>
             )}
-            <label className="col-span-2 grid gap-1">
-              <span className="text-xs text-muted">
-                {adding.gross != null ? t('year.grossPay') : t('year.netPay')}
-              </span>
-              <MoneyInput
-                label={adding.gross != null ? t('year.grossPay') : t('year.netPay')}
-                value={adding.gross ?? adding.net}
-                onChange={(v) => setAdding(adding.gross != null ? { ...adding, gross: v } : { ...adding, net: v })}
-              />
-            </label>
+            {b2b && (
+              <div className="col-span-2">
+                <Segments value={invoice ? 'invoice' : 'home'}
+                  onChange={(v) => setAdding({
+                    ...adding, gross: null,
+                    invoice: v === 'invoice' ? invoice ?? {
+                      amount: adding.net, vatIncluded: 0, tax: 0, social: 0, health: 0, costs: 0,
+                    } : undefined,
+                  })}
+                  options={[
+                    { value: 'home', label: t('year.homeNet') },
+                    { value: 'invoice', label: t('year.invoiceMode') },
+                  ]}
+                />
+              </div>
+            )}
+            {invoice ? (
+              <InvoiceFields value={invoice} onChange={(value) => setAdding({ ...adding, invoice: value })} />
+            ) : (
+              <div className="col-span-2 grid gap-1">
+                <span className="text-xs text-muted">
+                  {t(grossMode ? 'year.grossPay' : b2b ? 'year.homeNet' : 'year.netPay')}
+                </span>
+                <MoneyInput
+                  label={t(grossMode ? 'year.grossPay' : b2b ? 'year.homeNet' : 'year.netPay')}
+                  value={grossMode ? adding.gross! : adding.net}
+                  onChange={(v) => setAdding(grossMode ? { ...adding, gross: v } : { ...adding, net: v })}
+                />
+              </div>
+            )}
             <label className="col-span-2 grid gap-1">
               <span className="text-xs text-muted">{t('year.reason')}</span>
               <Select
@@ -471,21 +540,18 @@ export function PayCard({ draft, onChange, data }: Props) {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setAdding(null)}
+              onClick={close}
               className="rounded-full px-3 py-2 text-sm text-muted active:bg-white/10"
             >
               {t('year.cancel')}
             </button>
             <button
               type="button"
-              disabled={(adding.gross ?? adding.net) <= 0}
-              onClick={() => {
-                onChange({ ...draft, income_steps: [...draft.income_steps, adding] })
-                setAdding(null)
-              }}
+              disabled={invoice ? !readInvoice(invoice) : (grossMode ? adding.gross! : adding.net) <= 0}
+              onClick={saveStep}
               className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-40"
             >
-              {t('year.addStep')}
+              {t(editing === null ? 'year.addStep' : 'year.applyStep')}
             </button>
           </div>
         </div>

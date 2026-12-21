@@ -1,0 +1,111 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../lib/supabaseClient'
+import { isMissingTable } from './useSavings'
+import type {
+  ContractKind,
+  IncomeStep,
+  IncomeStepReason,
+  YearAdjustment,
+  YearPersonFacts,
+  YearPlan,
+} from '../types'
+
+export const yearPlanKey = (year: number) => ['year_plans', year] as const
+
+const MONTH = /^\d{4}-\d{2}$/
+const month = (v: unknown) => (typeof v === 'string' && MONTH.test(v) ? v : null)
+const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null)
+const rows = (raw: unknown) =>
+  (Array.isArray(raw) ? raw : []).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+
+const CONTRACTS: ContractKind[] = ['employment', 'mandate', 'b2b', 'other']
+const REASONS: IncomeStepReason[] = ['raise', 'turns_26', 'student_ends', 'new_job', 'other']
+
+function normalizePeople(raw: unknown): YearPersonFacts[] {
+  return rows(raw).flatMap((r) =>
+    typeof r.person === 'string'
+      ? [
+          {
+            person: r.person,
+            turns26: month(r.turns26),
+            studentUntil: month(r.studentUntil),
+            contract: CONTRACTS.includes(r.contract as ContractKind) ? (r.contract as ContractKind) : null,
+          },
+        ]
+      : [],
+  )
+}
+
+function normalizeSteps(raw: unknown): IncomeStep[] {
+  return rows(raw).flatMap((r) => {
+    const from = month(r.from)
+    const net = Number(r.net)
+    if (typeof r.person !== 'string' || !from || !Number.isFinite(net) || net < 0) return []
+    const reason = REASONS.includes(r.reason as IncomeStepReason) ? (r.reason as IncomeStepReason) : 'other'
+    return [{ person: r.person, from, net, reason, note: text(r.note) }]
+  })
+}
+
+function normalizeAdjustments(raw: unknown): YearAdjustment[] {
+  return rows(raw).flatMap((r) => {
+    const m = month(r.month)
+    const amount = Number(r.amount)
+    if (!m || !Number.isFinite(amount) || amount === 0) return []
+    return [{ month: m, category_id: typeof r.category_id === 'string' ? r.category_id : null, amount, note: text(r.note) }]
+  })
+}
+
+function normalize(row: Record<string, unknown>): YearPlan {
+  const inflation = Number(row.inflation)
+  const share = Number(row.raise_save_share)
+  return {
+    year: Number(row.year),
+    inflation: Number.isFinite(inflation) ? inflation : 0,
+    raise_save_share: Number.isFinite(share) ? Math.min(Math.max(share, 0), 100) : 50,
+    people: normalizePeople(row.people),
+    income_steps: normalizeSteps(row.income_steps),
+    adjustments: normalizeAdjustments(row.adjustments),
+    note: text(row.note),
+    updated_at: String(row.updated_at),
+  }
+}
+
+interface YearPlanData {
+  plan: YearPlan | null
+  /** False until migration 0024 has run. */
+  available: boolean
+}
+
+/** The year's plan, or null when it has none yet. */
+export function useYearPlan(year: number) {
+  return useQuery({
+    queryKey: yearPlanKey(year),
+    queryFn: async (): Promise<YearPlanData> => {
+      const { data, error } = await supabase.from('year_plans').select('*').eq('year', year).maybeSingle()
+      if (error) {
+        if (isMissingTable(error)) return { plan: null, available: false }
+        throw error
+      }
+      return { plan: data ? normalize(data) : null, available: true }
+    },
+  })
+}
+
+export function useSaveYearPlan() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (plan: Omit<YearPlan, 'updated_at'>) => {
+      const row = { ...plan, updated_at: new Date().toISOString() }
+      const { error } = await supabase.from('year_plans').upsert(row, { onConflict: 'year' })
+      if (error) throw error
+    },
+    onMutate: async (plan) => {
+      await qc.cancelQueries({ queryKey: yearPlanKey(plan.year) })
+      qc.setQueryData<YearPlanData>(yearPlanKey(plan.year), {
+        plan: { ...plan, updated_at: new Date().toISOString() },
+        available: true,
+      })
+    },
+    onSettled: (_d, _e, plan) => void qc.invalidateQueries({ queryKey: yearPlanKey(plan.year) }),
+  })
+}

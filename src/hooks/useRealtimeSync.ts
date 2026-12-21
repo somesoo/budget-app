@@ -126,6 +126,14 @@ export function useRealtimeSync(): SyncStatus {
       })
       .subscribe()
 
+    // year plans (migration 0024), apart for the same reason
+    const yearPlans = supabase
+      .channel('budget-app-year-plans')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'year_plans' }, () => {
+        void qc.invalidateQueries({ queryKey: ['year_plans'] })
+      })
+      .subscribe()
+
     // coming back after the phone was asleep — pull in anything we missed
     const onVisible = () => {
       if (document.visibilityState === 'visible') void qc.invalidateQueries()
@@ -138,6 +146,7 @@ export function useRealtimeSync(): SyncStatus {
       void supabase.removeChannel(savings)
       void supabase.removeChannel(wealth)
       void supabase.removeChannel(chapters)
+      void supabase.removeChannel(yearPlans)
     }
   }, [qc])
 

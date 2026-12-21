@@ -328,8 +328,23 @@ describe('yearForecast: bills found in history', () => {
       ...months.map((m, i) => ex(`r${i}`, m, 300, 'Groceries box')),
     ]
     const f = yearForecast({ ...base, baseline: baseline(), historyExpenses })
-    expect(f.events.map((e) => [e.month, e.name])).toEqual([['2027-05', 'Festival tickets']])
-    expect(f.months[4].byCategory.food).toBe(1900)
+    expect(f.events.map((e) => [e.month, e.name, e.seenIn])).toEqual([['2027-05', 'Festival tickets', '2026-05']])
+    // a question until answered: not counted on a guess
+    expect(f.months[4].byCategory.food).toBe(1000)
+
+    // "this year too": a change entered for it, counted, no longer asked
+    const once = yearForecast({
+      ...base,
+      baseline: baseline(),
+      historyExpenses,
+      adjustments: [{ month: '2027-05', category_id: 'food', amount: 900, note: 'Festival tickets' }],
+    })
+    expect(once.events).toEqual([])
+    expect(once.months[4].byCategory.food).toBe(1900)
+
+    // "a one-off": not asked again
+    const key = f.events[0].key!
+    expect(yearForecast({ ...base, baseline: baseline(), historyExpenses, dismissed: [key] }).events).toEqual([])
   })
 })
 

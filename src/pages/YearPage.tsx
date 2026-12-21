@@ -253,6 +253,8 @@ function Body({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => void 
           categories={data.categories}
           adjustments={draft.adjustments}
           onAdjustments={(adjustments) => onChange({ ...draft, adjustments })}
+          dismissed={draft.dismissed}
+          onDismissed={(dismissed) => onChange({ ...draft, dismissed })}
         />
       </div>
 

@@ -1,9 +1,10 @@
-import { CalendarCheck, MagnifyingGlass, Plus, Target, Trash } from '@phosphor-icons/react'
+import { ArrowsClockwise, CalendarCheck, Check, Plus, Question, Target, Trash, X } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MoneyInput } from '../budget/MoneyInput'
 import { Segments, Select } from '../savings/fields'
 import { MonthField } from './PayCard'
-import { formatMoneyWhole, formatMonthName } from '../../lib/calculations'
+import { useSaveRecurring } from '../../hooks/useRecurring'
+import { currentMonthKey, formatMoneyWhole, formatMonth, formatMonthName } from '../../lib/calculations'
 import type { YearEvent } from '../../lib/yearPlan'
 import type { Category, YearAdjustment } from '../../types'
 import { t } from '../../i18n'
@@ -14,37 +15,59 @@ interface Props {
   categories: Category[]
   adjustments: YearAdjustment[]
   onAdjustments: (a: YearAdjustment[]) => void
+  /** Detected payments answered "a one-off". */
+  dismissed: string[]
+  onDismissed: (keys: string[]) => void
 }
 
-const ICON = { bill: CalendarCheck, detected_bill: MagnifyingGlass, goal: Target }
+/** Months from `from` to `to`, at least one: how long there is to put money aside. */
+const monthsUntil = (from: string, to: string) => {
+  const n = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5))
+  return Math.max(n, 0) + 1
+}
 
 /**
- * The big things of the year by month: the rarer regular bills, the yearly
- * ones found in last year's spending, the goals' dates; and the one-off
- * changes you know of that the history can't (a wedding, a new rent).
+ * The big things of the year, sorted by what to do about them:
+ *
+ * - the sure ones (regular bills paid less often than monthly, one-off
+ *   changes entered) with what to put aside each month so each is there in
+ *   time: the point of the card;
+ * - big payments from last year that may come again: a question with three
+ *   answers, not counted until answered, because most one-off purchases
+ *   don't repeat and a guess shouldn't move the forecast;
+ * - goals with a date this year, which are savings, not spending.
  */
-export function EventsCard({ year, events, categories, adjustments, onAdjustments }: Props) {
+export function EventsCard({ year, events, categories, adjustments, onAdjustments, dismissed, onDismissed }: Props) {
   const [adding, setAdding] = useState<(YearAdjustment & { more: boolean }) | null>(null)
+  const saveRecurring = useSaveRecurring()
   const nameOf = (id: string | null) => categories.find((c) => c.id === id)?.name ?? null
-  const months = [...new Set([...events.map((e) => e.month), ...adjustments.map((a) => a.month)])].sort()
+  const now = currentMonthKey()
+  const start = now > `${year}-01` ? now : `${year}-01`
 
-  const [order, setOrder] = useState<'biggest' | 'month'>('biggest')
+  const bills = events.filter((e) => e.kind === 'bill' && e.month >= start)
+  const questions = events.filter((e) => e.kind === 'detected_bill').sort((a, b) => b.amount - a.amount)
+  const goals = events.filter((e) => e.kind === 'goal')
+  const sure = [
+    ...bills.map((e, i) => ({ month: e.month, amount: e.amount, node: billRow(e, i) })),
+    ...adjustments
+      .map((a, i) => ({ a, i }))
+      .filter(({ a }) => a.amount > 0 && a.month >= start)
+      .map(({ a, i }) => ({ month: a.month, amount: a.amount, node: adjustmentRow(a, i) })),
+  ].sort((x, y) => x.month.localeCompare(y.month) || y.amount - x.amount)
+  const sureTotal = sure.reduce((sum, x) => sum + x.amount, 0)
+  // each paid in its month, so each needs its amount spread over the months until then
+  const perMonth = sure.reduce((sum, x) => sum + x.amount / monthsUntil(now, x.month), 0)
+  const less = adjustments.map((a, i) => ({ a, i })).filter(({ a }) => a.amount < 0)
 
-  const eventRow = (e: YearEvent, i: number, withMonth: boolean) => {
-    const Icon = ICON[e.kind]
+  function billRow(e: YearEvent, i: number) {
     const category = nameOf(e.categoryId)
     return (
-      <li key={`${e.kind}-${e.refId ?? e.name}-${i}`} className="flex items-start gap-2 text-sm">
-        <Icon aria-hidden className="mt-0.5 shrink-0 text-muted" />
+      <li key={`bill-${e.refId}-${e.month}-${i}`} className="flex items-start gap-2 text-sm">
+        <CalendarCheck aria-hidden className="mt-0.5 shrink-0 text-muted" />
         <span className="min-w-0 flex-1">
           <span className="text-white">{e.name}</span>
           <span className="block text-xs text-muted">
-            {withMonth ? `${formatMonthName(e.month)} · ` : ''}
-            {e.kind === 'goal'
-              ? t('year.eventGoal')
-              : e.kind === 'detected_bill'
-                ? t('year.eventDetected')
-                : t('year.eventBill')}
+            {formatMonthName(e.month)} · {t('year.eventBill')}
             {category ? ` · ${category}` : ''}
           </span>
         </span>
@@ -53,76 +76,140 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
     )
   }
 
-  const adjustmentRow = (a: YearAdjustment, i: number, withMonth: boolean) => (
-    <li key={`adj-${i}`} className="flex items-start gap-2 text-sm">
-      <Plus aria-hidden className="mt-0.5 shrink-0 text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className="text-white">{a.note ?? t('year.adjustment')}</span>
-        <span className="block text-xs text-muted">
-          {withMonth ? `${formatMonthName(a.month)} · ` : ''}
-          {t('year.adjustment')}
-          {nameOf(a.category_id) ? ` · ${nameOf(a.category_id)}` : ''}
+  function adjustmentRow(a: YearAdjustment, i: number) {
+    return (
+      <li key={`adj-${i}`} className="flex items-start gap-2 text-sm">
+        <Plus aria-hidden className="mt-0.5 shrink-0 text-muted" />
+        <span className="min-w-0 flex-1">
+          <span className="text-white">{a.note ?? t('year.adjustment')}</span>
+          <span className="block text-xs text-muted">
+            {formatMonthName(a.month)} · {t('year.adjustment')}
+            {nameOf(a.category_id) ? ` · ${nameOf(a.category_id)}` : ''}
+          </span>
         </span>
-      </span>
-      <span className="tabular-nums text-slate-200">
-        {a.amount > 0 ? '+' : '−'}
-        {formatMoneyWhole(Math.abs(a.amount))}
-      </span>
-      <button
-        type="button"
-        onClick={() => onAdjustments(adjustments.filter((_, j) => j !== i))}
-        aria-label={t('year.remove')}
-        className="-my-1 rounded-full p-1.5 text-muted active:bg-white/10"
-      >
-        <Trash aria-hidden />
-      </button>
-    </li>
-  )
+        <span className="tabular-nums text-slate-200">
+          {a.amount > 0 ? '' : '−'}
+          {formatMoneyWhole(Math.abs(a.amount))}
+        </span>
+        <button
+          type="button"
+          onClick={() => onAdjustments(adjustments.filter((_, j) => j !== i))}
+          aria-label={t('year.remove')}
+          className="-my-1 rounded-full p-1.5 text-muted active:bg-white/10"
+        >
+          <Trash aria-hidden />
+        </button>
+      </li>
+    )
+  }
+
+  const answerButton = 'flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white active:scale-[0.97] disabled:opacity-40'
 
   return (
     <section className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
       <h2 className="text-base font-semibold text-white">{t('year.eventsTitle')}</h2>
-      <p className="mt-1 text-sm text-slate-300">{t('year.eventsHelp')}</p>
 
-      {months.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{t('year.eventsEmpty')}</p>
+      {sure.length === 0 ? (
+        <p className="mt-1 text-sm text-slate-300">{t('year.sureEmpty')}</p>
       ) : (
         <>
-          <div className="mt-3">
-            <Segments
-              value={order}
-              onChange={setOrder}
-              options={[
-                { value: 'biggest', label: t('year.eventsBiggest') },
-                { value: 'month', label: t('year.eventsByMonth') },
-              ]}
-            />
-          </div>
-          {order === 'biggest' ? (
-            <ul className="mt-3 grid gap-1.5">
-              {[
-                ...events.map((e, i) => ({ amount: e.amount, node: eventRow(e, i, true) })),
-                ...adjustments.map((a, i) => ({ amount: Math.abs(a.amount), node: adjustmentRow(a, i, true) })),
-              ]
-                .sort((x, y) => y.amount - x.amount)
-                .map((x) => x.node)}
-            </ul>
-          ) : (
-            <div className="mt-3 grid gap-3">
-              {months.map((m) => (
-                <div key={m}>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    {formatMonthName(m)}
-                  </h3>
-                  <ul className="mt-1 grid gap-1">
-                    {events.map((e, i) => (e.month === m ? eventRow(e, i, false) : null))}
-                    {adjustments.map((a, i) => (a.month === m ? adjustmentRow(a, i, false) : null))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
+          <p className="mt-1 text-sm text-slate-300">
+            {t('year.sureSummary', { total: formatMoneyWhole(sureTotal), perMonth: formatMoneyWhole(Math.ceil(perMonth)) })}
+          </p>
+          <ul className="mt-3 grid gap-1.5">{sure.map((x) => x.node)}</ul>
         </>
+      )}
+
+      {questions.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-white">{t('year.questionsTitle')}</h3>
+          <p className="mt-0.5 text-xs text-muted">{t('year.questionsHelp', { year })}</p>
+          <ul className="mt-2 grid gap-2">
+            {questions.map((e) => {
+              const category = nameOf(e.categoryId)
+              return (
+                <li key={`q-${e.key}-${e.month}`} className="rounded-2xl bg-white/[0.03] p-3 text-sm ring-1 ring-white/5">
+                  <p className="flex items-start gap-2">
+                    <Question aria-hidden className="mt-0.5 shrink-0 text-amber-200" />
+                    <span className="min-w-0 flex-1">
+                      <span className="text-white">{e.name}</span>
+                      <span className="block text-xs text-muted">
+                        {t('year.questionLine', { month: formatMonth(e.seenIn ?? e.month) })}
+                        {category ? ` · ${category}` : ''}
+                      </span>
+                    </span>
+                    <span className="tabular-nums text-slate-200">{formatMoneyWhole(e.amount)}</span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={saveRecurring.isPending}
+                      onClick={() =>
+                        saveRecurring.mutate({
+                          name: e.name,
+                          kind: 'bill',
+                          amount: e.amount,
+                          every_months: 12,
+                          due_on: `${e.month}-01`,
+                          category_id: e.categoryId,
+                          owner: null,
+                        })
+                      }
+                      className={answerButton}
+                    >
+                      <ArrowsClockwise aria-hidden /> {t('year.answerYearly')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAdjustments([
+                          ...adjustments,
+                          { month: e.month, category_id: e.categoryId, amount: e.amount, note: e.name },
+                        ])
+                      }
+                      className={answerButton}
+                    >
+                      <Check aria-hidden /> {t('year.answerThisYear', { year })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => e.key && onDismissed([...dismissed, e.key])}
+                      className={answerButton}
+                    >
+                      <X aria-hidden /> {t('year.answerOneOff')}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+
+      {less.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-white">{t('year.lessTitle')}</h3>
+          <ul className="mt-2 grid gap-1.5">{less.map(({ a, i }) => adjustmentRow(a, i))}</ul>
+        </div>
+      )}
+
+      {goals.length > 0 && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-white">{t('year.goalsTitle')}</h3>
+          <p className="mt-0.5 text-xs text-muted">{t('year.goalsHelp')}</p>
+          <ul className="mt-2 grid gap-1.5">
+            {goals.map((e) => (
+              <li key={`goal-${e.refId}`} className="flex items-start gap-2 text-sm">
+                <Target aria-hidden className="mt-0.5 shrink-0 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="text-white">{e.name}</span>
+                  <span className="block text-xs text-muted">{formatMonthName(e.month)}</span>
+                </span>
+                <span className="tabular-nums text-slate-200">{formatMoneyWhole(e.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {adding ? (

@@ -282,7 +282,11 @@ export function dueDatesInYear(c: Pick<RecurringCost, 'due_on' | 'every_months'>
 export type YearEventKind =
   /** A regular cost paid less often than monthly, due that month. */
   | 'bill'
-  /** Paid in that calendar month a year ago and not since, not entered as a regular cost. */
+  /**
+   * Paid in that calendar month a year ago and not since, not entered as a
+   * regular cost: a question for the household ("will it come again?"), not
+   * counted until answered: as a regular cost, or a one-off change.
+   */
   | 'detected_bill'
   /** A savings goal's target date: the money is meant to be there, and often spent. */
   | 'goal'
@@ -295,6 +299,10 @@ export interface YearEvent {
   categoryId: string | null
   /** The regular cost or the goal it comes from. */
   refId: string | null
+  /** A detected bill's key, "<category>:<note>", for answering it. */
+  key?: string
+  /** A detected bill: the month it was paid last year. */
+  seenIn?: MonthKey
 }
 
 export type MonthStatus = 'past' | 'current' | 'future'
@@ -383,6 +391,8 @@ export function yearForecast(args: {
   raiseSaveShare: number
   goals: GoalSummary[]
   adjustments: YearAdjustment[]
+  /** Detected bills answered "a one-off": not asked about again. */
+  dismissed?: string[]
   /** Percent a year. */
   inflation: number
   /** Logged so far, per month of the year up to now. */
@@ -432,7 +442,13 @@ export function yearForecast(args: {
           dueDatesInYear(c, year).some((d) => d.startsWith(m)) &&
           (c.category_id === b.categoryId || normalizeNote(c.name) === normalizeNote(b.note)),
       )
-      if (!known) events.push({ month: m, kind: 'detected_bill', name: b.note, amount: b.amount, categoryId: b.categoryId, refId: null })
+      const key = `${b.categoryId}:${normalizeNote(b.note)}`
+      // an answered one: a regular cost now (known), a change entered for it, or a one-off
+      const answered =
+        args.dismissed?.includes(key) ||
+        args.adjustments.some((a) => a.month === m && a.note !== null && normalizeNote(a.note) === normalizeNote(b.note))
+      if (!known && !answered)
+        events.push({ month: m, kind: 'detected_bill', name: b.note, amount: b.amount, categoryId: b.categoryId, refId: null, key, seenIn: shiftMonth(m, -12) })
     }
   }
   for (const g of args.goals) {
@@ -442,7 +458,9 @@ export function yearForecast(args: {
     }
   }
   events.sort((a, b) => a.month.localeCompare(b.month) || b.amount - a.amount)
-  const counted = [...events, ...monthlyBills]
+  // only what's certain counts; a big month last year is still in the
+  // same-calendar-month rule below
+  const counted = [...events.filter((e) => e.kind === 'bill'), ...monthlyBills]
 
   // what dated goals need a month, from now until their date
   const goalNeed = (m: MonthKey) =>
@@ -574,6 +592,7 @@ export function yearDraftOf(year: number, saved: YearPlan | null, people: Person
     ),
     income_steps: saved?.income_steps ?? [],
     adjustments: saved?.adjustments ?? [],
+    dismissed: saved?.dismissed ?? [],
     note: saved?.note ?? null,
   }
 }

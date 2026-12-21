@@ -70,14 +70,24 @@ For every monthly category, the forecast is the larger of:
   above usual (December's presents).
 
 The bills are the regular costs paid less often than monthly (monthly ones
-are already in the usual month), and **yearly bills found in history**:
-something with a note paid once, in that calendar month a year ago, that
-isn't a regular cost, and only from 500 zł and 5% of a usual month's
-spending, so small one-off purchases (shoes, a gift) stay out. Those are
-marked so you can add them under Regular costs to be sure.
+are already in the usual month) and the one-off changes entered.
 
-*Big expenses of the year* lists them biggest first, or by month; monthly
-bills without a category count in the months' spending but aren't listed.
+## Big expenses of the year
+
+The card says what to do, in three parts:
+
+- **Sure**: rarer regular bills and one-off changes still ahead, their
+  total, and what to put aside each month from now so each is there in
+  time (each amount spread over the months until it's due).
+- **To check**: big payments from a year ago that may come again
+  (something with a note, paid once, in that calendar month, not a regular
+  cost, from 500 zł and 5% of a usual month). They are **not counted** until
+  answered: *Every year* adds a yearly regular cost, *Only in <year>* enters
+  a one-off change in that month, *One-off* hides it for good (stored in
+  `year_plans.dismissed`, migration `0025`). A big month last year still
+  counts through the same-calendar-month rule above.
+- **Goals due this year**: savings, not spending; what they need a month
+  is in the savings column.
 
 A month with **its own plan** uses the plan's limits, income and savings.
 A **past month** is what was logged. *Savings* for the rest is what dated
@@ -87,12 +97,10 @@ income − spending − savings; months below zero are listed at the top.
 Spending also shows a **pricier year**: each category at its 75th percentile
 of the last six months instead of its usual month.
 
-## Big expenses and one-off changes
+## Big planned purchases and one-off changes
 
-The rarer regular bills, the yearly ones found in history, and the dates of
-savings goals, month by month. A **big planned purchase is a goal with a
-date**: what it needs a month shows as savings, and on its date it's paid
-from savings, not from the month.
+A **big planned purchase is a goal with a date**: what it needs a month
+shows as savings, and on its date it's paid from savings, not from the month.
 
 A *one-off change* is something the history can't know: more (a wedding, a
 new rent) or less spending in a month, in a category or not.

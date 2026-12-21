@@ -1,5 +1,18 @@
-import type { IncomeStep, Person, YearPersonFacts } from '../types'
+import type {
+  BudgetPlan,
+  Category,
+  Expense,
+  IncomeStep,
+  Person,
+  RecurringCost,
+  YearAdjustment,
+  YearPersonFacts,
+} from '../types'
 import { roundMoney, shiftMonth, type MonthKey } from './calculations'
+import { annualBills, isSeasonal, normalizeNote, quantile } from './patterns'
+import { sameCalendarMonth, type PlanBaseline } from './planning'
+import { addMonths } from './recurring'
+import { monthsBetween, type GoalSummary } from './savings'
 
 /*
  * Planning a calendar year. Like the rest of lib/, arithmetic only: the year
@@ -161,4 +174,264 @@ export function payMilestones(year: number, facts: YearPersonFacts[], steps: Inc
   // in a month with both, ZUS first: it's the bigger change
   const order: MilestoneKind[] = ['zus_starts', 'pit_relief_ends', 'student_ends_no_change']
   return out.sort((a, b) => a.month.localeCompare(b.month) || order.indexOf(a.kind) - order.indexOf(b.kind))
+}
+
+/* ---------- the year, month by month ---------- */
+
+/** The dates a regular cost falls due in `year`. */
+export function dueDatesInYear(c: Pick<RecurringCost, 'due_on' | 'every_months'>, year: number): string[] {
+  const first = `${year}-01-01`
+  const last = `${year}-12-31`
+  // step back from due_on to before the year, then forward through it
+  const back = Math.ceil(Math.max(monthsBetween(`${year}-01`, c.due_on.slice(0, 7)), 0) / c.every_months) + 1
+  const out: string[] = []
+  for (let k = -back; ; k++) {
+    const d = addMonths(c.due_on, k * c.every_months)
+    if (d > last) break
+    if (d >= first) out.push(d)
+  }
+  return out
+}
+
+export type YearEventKind =
+  /** A regular cost paid less often than monthly, due that month. */
+  | 'bill'
+  /** Paid in that calendar month a year ago and not since, not entered as a regular cost. */
+  | 'detected_bill'
+  /** A savings goal's target date: the money is meant to be there, and often spent. */
+  | 'goal'
+
+export interface YearEvent {
+  month: MonthKey
+  kind: YearEventKind
+  name: string
+  amount: number
+  categoryId: string | null
+  /** The regular cost or the goal it comes from. */
+  refId: string | null
+}
+
+export type MonthStatus = 'past' | 'current' | 'future'
+
+/** What happened in a month of the year so far, for plan against actual. */
+export interface MonthActual {
+  spent: number
+  byCategory: Record<string, number>
+  /** Pay and one-offs logged for the month. */
+  income: number
+  /** Put into savings: deposits minus withdrawals. */
+  saved: number
+}
+
+export interface YearMonth {
+  month: MonthKey
+  status: MonthStatus
+  /** The month has a plan of its own, whose limits and income win over the forecast. */
+  planned: boolean
+  income: number
+  /** Monthly categories and bills, as forecast (or as spent, in a past month). */
+  spending: number
+  /** The same in a pricier month: each category at its 75th percentile of the last six. */
+  spendingHigh: number
+  byCategory: Record<string, number>
+  /** Known bills with no category, and adjustments not tied to one. */
+  other: number
+  /** Put aside: the month's plan, else what dated goals need plus the raise's share. */
+  savings: number
+  /** income − spending − savings; below zero the month comes up short. */
+  leftover: number
+  /** The year's leftovers added up to this month. */
+  cumulative: number
+  actual: MonthActual | null
+}
+
+export interface YearForecast {
+  months: YearMonth[]
+  events: YearEvent[]
+  totals: { income: number; spending: number; spendingHigh: number; savings: number; leftover: number }
+  /** Months whose leftover is below zero. */
+  short: MonthKey[]
+}
+
+const whole = (x: number) => Math.round(x)
+const median = (xs: number[]) => (xs.length ? quantile(xs, 0.5) : null)
+
+/**
+ * A category's usual month, robust to a single big bill: the middle of the
+ * last three months, so a yearly payment that fell into one of them isn't
+ * expected again. Known bills are added on their own months instead.
+ */
+function usual(history: number[]): number | null {
+  return median(history.slice(-3))
+}
+
+/**
+ * The year month by month. Each category's forecast is the larger of:
+ *
+ * - its usual month (see `usual`), grown by inflation since now, plus the
+ *   bills known to fall due that month in it (regular costs paid less often
+ *   than monthly, and yearly bills found in the history);
+ * - what the same calendar month cost the last time, when that ran clearly
+ *   above usual (December's presents): seasonality the bills don't explain.
+ *
+ * Taking the larger rather than the sum keeps a bill that made last
+ * December pricey from counting twice. A month with its own plan uses the
+ * plan's limits and income; past months use what was logged. Monthly
+ * regular costs are part of their category's usual month already, so only
+ * the rarer ones are added.
+ */
+export function yearForecast(args: {
+  year: number
+  now: MonthKey
+  /** Monthly categories to forecast (projects are paid from savings). */
+  categories: Category[]
+  baseline: PlanBaseline
+  /** Expenses of the baseline's complete months, for yearly bills. */
+  historyExpenses: Expense[]
+  recurring: RecurringCost[]
+  plans: BudgetPlan[]
+  /** Net pay per month, from yearIncome. */
+  income: number[]
+  /** What the raise adds per month, and the share of it to save (0–100). */
+  raisePerMonth: number[]
+  raiseSaveShare: number
+  goals: GoalSummary[]
+  adjustments: YearAdjustment[]
+  /** Percent a year. */
+  inflation: number
+  /** Logged so far, per month of the year up to now. */
+  actuals: Record<MonthKey, MonthActual>
+}): YearForecast {
+  const { year, now, baseline } = args
+  const months = yearMonths(year)
+  const planOf = new Map(args.plans.map((p) => [p.month, p]))
+  const histOf = new Map(baseline.categories.map((b) => [b.category.id, b]))
+  const share = Math.min(Math.max(args.raiseSaveShare, 0), 100) / 100
+
+  // the bills of the year
+  const events: YearEvent[] = []
+  const rare = args.recurring.filter((c) => !c.archived && c.every_months > 1)
+  for (const c of args.recurring) {
+    if (c.archived) continue
+    // a monthly one with a category is in that category's usual month already
+    if (c.every_months === 1 && c.category_id) continue
+    for (const d of dueDatesInYear(c, year)) {
+      events.push({ month: d.slice(0, 7), kind: 'bill', name: c.name, amount: c.amount, categoryId: c.category_id, refId: c.id })
+    }
+  }
+  for (const m of months) {
+    if (m < now) continue
+    for (const b of annualBills(args.historyExpenses, m, baseline.months)) {
+      const known = rare.some(
+        (c) =>
+          dueDatesInYear(c, year).some((d) => d.startsWith(m)) &&
+          (c.category_id === b.categoryId || normalizeNote(c.name) === normalizeNote(b.note)),
+      )
+      if (!known) events.push({ month: m, kind: 'detected_bill', name: b.note, amount: b.amount, categoryId: b.categoryId, refId: null })
+    }
+  }
+  for (const g of args.goals) {
+    const d = g.goal.target_date
+    if (!g.goal.archived && d && d.startsWith(String(year)) && g.goal.target_amount > 0) {
+      events.push({ month: d.slice(0, 7), kind: 'goal', name: g.goal.name, amount: g.goal.target_amount, categoryId: null, refId: g.goal.id })
+    }
+  }
+  events.sort((a, b) => a.month.localeCompare(b.month) || b.amount - a.amount)
+
+  // what dated goals need a month, from now until their date
+  const goalNeed = (m: MonthKey) =>
+    args.goals.reduce((sum, g) => {
+      const st = g.status
+      const d = g.goal.target_date
+      if (g.goal.archived || !d || (st.kind !== 'on-track' && st.kind !== 'behind')) return sum
+      return m >= now && m <= d.slice(0, 7) ? sum + st.neededPerMonth : sum
+    }, 0)
+
+  let cumulative = 0
+  const out: YearMonth[] = months.map((m, i) => {
+    const status: MonthStatus = m < now ? 'past' : m === now ? 'current' : 'future'
+    const plan = planOf.get(m) ?? null
+    const actual = args.actuals[m] ?? null
+    const grow = Math.pow(1 + args.inflation / 100, Math.max(monthsBetween(now, m), 0) / 12)
+    const monthEvents = events.filter((e) => e.month === m && e.kind !== 'goal')
+
+    const byCategory: Record<string, number> = {}
+    let high = 0
+    for (const c of args.categories) {
+      const b = histOf.get(c.id)
+      const history = b?.history ?? []
+      const base = usual(history) ?? 0
+      const p75 = history.length ? quantile(history.slice(-6), 0.75) : 0
+      const known = monthEvents.filter((e) => e.categoryId === c.id).reduce((s, e) => s + e.amount, 0)
+      const last = sameCalendarMonth(baseline.months, history, m)
+      const seasonal = isSeasonal(last, b?.typical ?? null) ? last! * grow : 0
+      const adjust = plan ? 0 : args.adjustments.filter((a) => a.month === m && a.category_id === c.id).reduce((s, a) => s + a.amount, 0)
+      let value = Math.max(base * grow + known, seasonal) + adjust
+      let valueHigh = Math.max(Math.max(base, p75) * grow + known, seasonal) + adjust
+      // a month's plan is the commitment: its limit, or the category's default as everywhere else
+      if (plan) value = valueHigh = plan.limits[c.id] ?? c.monthly_limit
+      if (status === 'past' && actual) value = valueHigh = actual.byCategory[c.id] ?? 0
+      else if (status === 'current' && actual) {
+        value = Math.max(value, actual.byCategory[c.id] ?? 0)
+        valueHigh = Math.max(valueHigh, value)
+      }
+      byCategory[c.id] = whole(Math.max(value, 0))
+      high += Math.max(valueHigh, 0)
+    }
+
+    const known = new Set(args.categories.map((c) => c.id))
+    const other =
+      status === 'past'
+        ? 0
+        : whole(
+            monthEvents.filter((e) => !e.categoryId || !known.has(e.categoryId)).reduce((s, e) => s + e.amount, 0) +
+              (plan ? 0 : args.adjustments.filter((a) => a.month === m && (!a.category_id || !known.has(a.category_id))).reduce((s, a) => s + a.amount, 0)),
+          )
+    const categoriesTotal = Object.values(byCategory).reduce((a, b) => a + b, 0)
+    // in a past month everything logged counts, categories outside the forecast too
+    const spending = status === 'past' && actual ? whole(actual.spent) : categoriesTotal + other
+    const spendingHigh = status === 'past' && actual ? spending : whole(high) + other
+
+    const forecastIncome = args.income[i] ?? 0
+    const income = whole(
+      status === 'past' && actual ? actual.income : plan && plan.income > 0 ? plan.income : forecastIncome,
+    )
+    const savings = whole(
+      status === 'past' && actual
+        ? actual.saved
+        : plan
+          ? plan.savings
+          : goalNeed(m) + Math.max(args.raisePerMonth[i] ?? 0, 0) * share,
+    )
+    const leftover = income - spending - savings
+    cumulative += leftover
+    return {
+      month: m,
+      status,
+      planned: !!plan,
+      income,
+      spending,
+      spendingHigh,
+      byCategory,
+      other,
+      savings,
+      leftover,
+      cumulative,
+      actual,
+    }
+  })
+
+  const sum = (f: (x: YearMonth) => number) => out.reduce((s, x) => s + f(x), 0)
+  return {
+    months: out,
+    events,
+    totals: {
+      income: sum((x) => x.income),
+      spending: sum((x) => x.spending),
+      spendingHigh: sum((x) => x.spendingHigh),
+      savings: sum((x) => x.savings),
+      leftover: sum((x) => x.leftover),
+    },
+    short: out.filter((x) => x.leftover < 0).map((x) => x.month),
+  }
 }

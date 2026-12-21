@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { IncomeStep, YearPersonFacts } from '../types'
-import { payInMonth, payMilestones, raiseEffect, yearIncome, yearMonths } from './yearPlan'
+import type { BudgetPlan, Category, Expense, IncomeStep, RecurringCost, YearPersonFacts } from '../types'
+import type { PlanBaseline } from './planning'
+import type { GoalSummary } from './savings'
+import {
+  dueDatesInYear,
+  payInMonth,
+  payMilestones,
+  raiseEffect,
+  yearForecast,
+  yearIncome,
+  yearMonths,
+} from './yearPlan'
 
 const step = (person: string, from: string, net: number, reason: IncomeStep['reason'] = 'raise'): IncomeStep => ({
   person,
@@ -138,5 +148,163 @@ describe('payMilestones', () => {
 
   it('a birthday in December moves the change into January, outside the year', () => {
     expect(payMilestones(2027, [facts({ person: 'me', contract: 'employment', turns26: '2027-12' })], [])).toEqual([])
+  })
+})
+
+/* ---------- the forecast ---------- */
+
+
+const category = (id: string, monthly_limit = 0): Category => ({
+  id,
+  name: id,
+  color: '#3987e5',
+  monthly_limit,
+  sort_order: 0,
+  archived: false,
+  show_in_chart: true,
+  kind: 'monthly',
+  budget_total: null,
+  starts_on: null,
+  ends_on: null,
+  goal_id: null,
+  owner: null,
+  spending_group: null,
+})
+
+const cost = (c: Partial<RecurringCost>): RecurringCost => ({
+  id: 'rc',
+  name: 'Car insurance',
+  kind: 'bill',
+  amount: 1200,
+  every_months: 12,
+  due_on: '2026-03-15',
+  category_id: 'car',
+  owner: null,
+  archived: false,
+  reviewed_on: null,
+  note: null,
+  auto_log: false,
+  created_at: '2026-01-01T00:00:00Z',
+  ...c,
+})
+
+// a year of history, Dec 2025 – Nov 2026: food steady at 1000, December 2025
+// at 2500 (presents), car 200 a month
+const months = Array.from({ length: 12 }, (_, i) => `${i === 0 ? '2025-12' : `2026-${String(i).padStart(2, '0')}`}`)
+const baseline = (): PlanBaseline => ({
+  months,
+  categories: [
+    { category: category('food'), history: months.map((m) => (m === '2025-12' ? 2500 : 1000)), typical: 1000, last: 1000, sameMonthLastYear: null },
+    { category: category('car'), history: months.map(() => 200), typical: 200, last: 200, sameMonthLastYear: null },
+  ],
+  typicalIncome: 6000,
+  incomeHistory: months.map(() => 6000),
+})
+
+const base = {
+  year: 2027,
+  now: '2026-12',
+  categories: [category('food', 900), category('car', 150)],
+  historyExpenses: [] as Expense[],
+  recurring: [] as RecurringCost[],
+  plans: [] as BudgetPlan[],
+  income: Array(12).fill(6000),
+  raisePerMonth: Array(12).fill(0),
+  raiseSaveShare: 50,
+  goals: [] as GoalSummary[],
+  adjustments: [],
+  inflation: 0,
+  actuals: {},
+}
+
+describe('dueDatesInYear', () => {
+  it('finds each due date in the year, from a date before or after it', () => {
+    expect(dueDatesInYear({ due_on: '2026-03-15', every_months: 12 }, 2027)).toEqual(['2027-03-15'])
+    expect(dueDatesInYear({ due_on: '2028-01-31', every_months: 6 }, 2027)).toEqual(['2027-01-31', '2027-07-31'])
+    expect(dueDatesInYear({ due_on: '2026-11-10', every_months: 3 }, 2027)).toEqual(['2027-02-10', '2027-05-10', '2027-08-10', '2027-11-10'])
+  })
+})
+
+describe('yearForecast', () => {
+  it('expects the usual month, and December like last December', () => {
+    const f = yearForecast({ ...base, baseline: baseline() })
+    expect(f.months[0].byCategory).toEqual({ food: 1000, car: 200 })
+    expect(f.months[11].byCategory.food).toBe(2500)
+    expect(f.months[0].leftover).toBe(6000 - 1200)
+    expect(f.totals.spending).toBe(11 * 1200 + 2700)
+    expect(f.short).toEqual([])
+  })
+
+  it('adds a yearly bill on its month, once', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), recurring: [cost({})] })
+    expect(f.months[2].byCategory.car).toBe(1400)
+    expect(f.months[3].byCategory.car).toBe(200)
+    expect(f.events).toEqual([
+      { month: '2027-03', kind: 'bill', name: 'Car insurance', amount: 1200, categoryId: 'car', refId: 'rc' },
+    ])
+  })
+
+  it('grows by inflation from now', () => {
+    const f = yearForecast({ ...base, baseline: baseline(), inflation: 12 })
+    // twelve months from December 2026 to December 2027: the full 12%
+    expect(f.months[11].byCategory.car).toBe(224)
+  })
+
+  it("a month's own plan wins: its limits, the default for the rest, its income and savings", () => {
+    const plan: BudgetPlan = {
+      month: '2027-02',
+      income: 6500,
+      savings: 1000,
+      limits: { food: 800 },
+      allocations: [],
+      carryover: [],
+      carryover_keep: 0,
+      note: null,
+      updated_at: '',
+    }
+    const m = yearForecast({ ...base, baseline: baseline(), plans: [plan] }).months[1]
+    expect(m.planned).toBe(true)
+    expect(m.byCategory).toEqual({ food: 800, car: 150 })
+    expect(m.income).toBe(6500)
+    expect(m.leftover).toBe(6500 - 950 - 1000)
+  })
+
+  it('saves the share of a raise and what dated goals need', () => {
+    const goal = {
+      goal: { id: 'g', name: 'Laptop', target_amount: 3000, target_date: '2027-06-30', archived: false },
+      status: { kind: 'on-track', neededPerMonth: 500 },
+    } as unknown as GoalSummary
+    const f = yearForecast({
+      ...base,
+      baseline: baseline(),
+      raisePerMonth: [0, 0, 0, ...Array(9).fill(1000)],
+      goals: [goal],
+    })
+    expect(f.months[0].savings).toBe(500)
+    expect(f.months[3].savings).toBe(1000)
+    expect(f.months[6].savings).toBe(500)
+    expect(f.events.find((e) => e.kind === 'goal')).toMatchObject({ month: '2027-06', name: 'Laptop', amount: 3000 })
+  })
+
+  it('flags a month that comes up short, and adds adjustments', () => {
+    const f = yearForecast({
+      ...base,
+      baseline: baseline(),
+      adjustments: [{ month: '2027-08', category_id: null, amount: 7000, note: 'Wedding' }],
+    })
+    expect(f.months[7].other).toBe(7000)
+    expect(f.short).toEqual(['2027-08'])
+    expect(f.months[11].cumulative).toBe(f.totals.leftover)
+  })
+
+  it('a past month is what was logged', () => {
+    const f = yearForecast({
+      ...base,
+      baseline: baseline(),
+      now: '2027-03',
+      actuals: { '2027-01': { spent: 1500, byCategory: { food: 1300, car: 200 }, income: 5800, saved: 300 } },
+    })
+    expect(f.months[0]).toMatchObject({ status: 'past', spending: 1500, income: 5800, savings: 300, leftover: 4000 })
+    expect(f.months[2].status).toBe('current')
   })
 })

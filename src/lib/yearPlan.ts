@@ -8,7 +8,7 @@ import type {
   YearAdjustment,
   YearPersonFacts,
 } from '../types'
-import { roundMoney, shiftMonth, type MonthKey } from './calculations'
+import { monthKeyOfDate, roundMoney, shiftMonth, type MonthKey } from './calculations'
 import { annualBills, isSeasonal, normalizeNote, quantile } from './patterns'
 import { sameCalendarMonth, type PlanBaseline } from './planning'
 import { addMonths } from './recurring'
@@ -319,9 +319,21 @@ export function yearForecast(args: {
       events.push({ month: d.slice(0, 7), kind: 'bill', name: c.name, amount: c.amount, categoryId: c.category_id, refId: c.id })
     }
   }
+  // a yearly bill shows up in one month of the history; one seen in several
+  // (rent whose month is still running) is a regular expense, not a yearly one
+  const monthsOfNote = new Map<string, Set<MonthKey>>()
+  for (const e of args.historyExpenses) {
+    if (!e.note) continue
+    const key = `${e.category_id}:${normalizeNote(e.note)}`
+    let set = monthsOfNote.get(key)
+    if (!set) monthsOfNote.set(key, (set = new Set()))
+    set.add(monthKeyOfDate(e.expense_date))
+  }
+  const once = (b: { categoryId: string; note: string }) =>
+    (monthsOfNote.get(`${b.categoryId}:${normalizeNote(b.note)}`)?.size ?? 0) <= 1
   for (const m of months) {
     if (m < now) continue
-    for (const b of annualBills(args.historyExpenses, m, baseline.months)) {
+    for (const b of annualBills(args.historyExpenses, m, baseline.months).filter(once)) {
       const known = rare.some(
         (c) =>
           dueDatesInYear(c, year).some((d) => d.startsWith(m)) &&

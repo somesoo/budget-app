@@ -308,3 +308,25 @@ describe('yearForecast', () => {
     expect(f.months[2].status).toBe('current')
   })
 })
+
+describe('yearForecast: bills found in history', () => {
+  const ex = (id: string, month: string, amount: number, note: string, category_id = 'food'): Expense => ({
+    id,
+    amount,
+    category_id,
+    person: 'a',
+    note,
+    expense_date: `${month}-10`,
+    created_at: `${month}-10T00:00:00Z`,
+  })
+
+  it('finds a bill paid once a year ago, but not one paid every month', () => {
+    const historyExpenses = [
+      ex('1', '2026-05', 900, 'Festival tickets'),
+      ...months.map((m, i) => ex(`r${i}`, m, 300, 'Groceries box')),
+    ]
+    const f = yearForecast({ ...base, baseline: baseline(), historyExpenses })
+    expect(f.events.map((e) => [e.month, e.name])).toEqual([['2027-05', 'Festival tickets']])
+    expect(f.months[4].byCategory.food).toBe(1900)
+  })
+})

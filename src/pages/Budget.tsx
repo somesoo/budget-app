@@ -1,4 +1,4 @@
-import { CalendarPlus, CaretRight, NotePencil } from '@phosphor-icons/react'
+import { CalendarDots, CalendarPlus, CaretRight, NotePencil } from '@phosphor-icons/react'
 import { useFeatures } from '../hooks/usePrefs'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -154,6 +154,20 @@ export function Budget() {
               </span>
               <CaretRight aria-hidden className="shrink-0 text-xl text-muted" />
             </button>
+          )}
+          {month === current && (
+            <Link
+              to="/year"
+              data-tour="year"
+              className="mb-6 flex w-full items-center gap-3 rounded-3xl bg-white/5 p-4 text-left ring-1 ring-white/10 transition hover:ring-white/25 active:scale-[0.99]"
+            >
+              <CalendarDots aria-hidden className="shrink-0 text-2xl text-accent-soft" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-white">{t('year.cardTitle')}</span>
+                <span className="block text-sm text-slate-300">{t('year.cardHelp')}</span>
+              </span>
+              <CaretRight aria-hidden className="shrink-0 text-xl text-muted" />
+            </Link>
           )}
         </MonthStatus>
       )}

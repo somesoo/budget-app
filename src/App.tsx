@@ -31,6 +31,7 @@ import { DebtPage } from './pages/DebtPage'
 import { Guide } from './pages/Guide'
 import { ChapterPage } from './pages/ChapterPage'
 import { IncomePage } from './pages/IncomePage'
+import { YearPage } from './pages/YearPage'
 import { GuideHighlight } from './components/GuideHighlight'
 
 export default function App() {
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/guide" element={<Guide />} />
           <Route path="/chapter/:id" element={<ChapterPage />} />
           <Route path="/income" element={<IncomePage />} />
+          <Route path="/year" element={<YearPage />} />
           {/* old tabs, kept so a bookmarked or installed link still lands somewhere */}
           <Route path="/calendar" element={<Navigate to="/history" replace />} />
           <Route path="/summary" element={<Navigate to="/budget" replace />} />

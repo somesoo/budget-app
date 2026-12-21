@@ -1,0 +1,362 @@
+{
+  "title": {
+    "message": "Year {year}",
+    "context": "Year screen title; {year} is e.g. 2027."
+  },
+  "previous": {
+    "message": "Previous year",
+    "context": "Year screen: button to the year before (screen readers)."
+  },
+  "next": {
+    "message": "Next year",
+    "context": "Year screen: button to the year after (screen readers)."
+  },
+  "feature": {
+    "message": "The year plan",
+    "context": "Feature name inside errors.migration."
+  },
+  "loadFailed": {
+    "message": "Couldn’t load the year: {error}",
+    "context": "Year screen: loading failed."
+  },
+  "unsaved": {
+    "message": "The year plan has changes that aren’t saved.",
+    "context": "Year screen: bar at the bottom while there are unsaved edits."
+  },
+  "discard": {
+    "message": "Undo",
+    "context": "Year screen: drops unsaved edits."
+  },
+  "save": {
+    "message": "Save",
+    "context": "Year screen: saves the plan."
+  },
+  "notSaved": {
+    "message": "Not saved: {error}",
+    "context": "Year screen: saving failed."
+  },
+  "noHistory": {
+    "message": "There’s no spending logged yet, so the year is worked out from your plans and what you enter here. It gets better with every month logged.",
+    "context": "Year screen: notice when there is no history."
+  },
+  "income": {
+    "message": "Income",
+    "context": "Year screen: net income (figure label, table column)."
+  },
+  "spending": {
+    "message": "Spending",
+    "context": "Year screen: spending (figure label, table column)."
+  },
+  "spendingHigh": {
+    "message": "up to {amount} in a pricier year",
+    "context": "Year screen: under the yearly spending, the pessimistic estimate."
+  },
+  "savings": {
+    "message": "Savings",
+    "context": "Year screen: put aside (figure label, table column)."
+  },
+  "leftover": {
+    "message": "Left over",
+    "context": "Year screen: income minus spending and savings, when positive."
+  },
+  "short": {
+    "message": "Short",
+    "context": "Year screen: the same when negative."
+  },
+  "shortMonths": {
+    "message": "These months come up short: {months}. Move savings, plan less spending or keep a cushion from earlier months.",
+    "context": "Year screen: warning; {months} is a list of month names."
+  },
+  "chartTitle": {
+    "message": "Month by month",
+    "context": "Year screen: chart title."
+  },
+  "chartHeadline": {
+    "message": "The priciest month looks like {month}: about {amount}.",
+    "context": "Year screen: chart takeaway; {month} is a month name."
+  },
+  "chartNote": {
+    "message": "Bars are expected spending; the dashed line is the average monthly income. In the table ✓ marks a month with its own plan, • a month that’s over.",
+    "context": "Year screen: note under the chart."
+  },
+  "avgIncome": {
+    "message": "average income",
+    "context": "Year screen: label of the chart's reference line."
+  },
+  "colMonth": {
+    "message": "Month",
+    "context": "Year screen table column."
+  },
+  "colLeft": {
+    "message": "Left",
+    "context": "Year screen table column: the month's leftover."
+  },
+  "colRunning": {
+    "message": "So far",
+    "context": "Year screen table column: leftovers added up through the year."
+  },
+  "raiseTitle": {
+    "message": "The raise",
+    "context": "Year screen: card title."
+  },
+  "raiseExtra": {
+    "message": "The raises entered bring {amount} more this year. How much of it goes to savings?",
+    "context": "Year screen: raise card; {amount} is the extra pay over the year."
+  },
+  "raiseSplit": {
+    "message": "{save} saved, {spend} to spend.",
+    "context": "Year screen: raise card, result of the split."
+  },
+  "raiseNone": {
+    "message": "No raise entered for this year. Add one under Pay through the year as a change with the reason Raise.",
+    "context": "Year screen: raise card with no raise."
+  },
+  "raiseRule": {
+    "message": "A common rule: save at least half of every raise before you get used to it. Spending that grows with each raise is what keeps people from getting ahead.",
+    "context": "Year screen: raise card footnote."
+  },
+  "assumptions": {
+    "message": "Assumptions",
+    "context": "Year screen: card title for inflation and the note."
+  },
+  "inflation": {
+    "message": "Inflation, % a year",
+    "context": "Year screen: field label."
+  },
+  "inflationHelp": {
+    "message": "Everyday spending grows by this from now on; regular bills stay at their amounts.",
+    "context": "Year screen: help under the inflation field."
+  },
+  "note": {
+    "message": "Note",
+    "context": "Year screen: field label."
+  },
+  "notePlaceholder": {
+    "message": "What’s different about this year?",
+    "context": "Year screen: note placeholder."
+  },
+  "payTitle": {
+    "message": "Pay through the year",
+    "context": "Year screen: pay card title."
+  },
+  "payTotal": {
+    "message": "{amount} net over the year, together.",
+    "context": "Year screen: pay card summary."
+  },
+  "personYear": {
+    "message": "{amount} a year",
+    "context": "Year screen: a person's pay over the year."
+  },
+  "usualPay": {
+    "message": "Usual net pay: {amount} a month (the last three months with pay).",
+    "context": "Year screen: a person's starting pay."
+  },
+  "noPay": {
+    "message": "No pay logged yet: add a change below with the net pay from January.",
+    "context": "Year screen: a person with no pay history."
+  },
+  "turns26": {
+    "message": "Turns 26",
+    "context": "Year screen: month field."
+  },
+  "studentUntil": {
+    "message": "Student until",
+    "context": "Year screen: month field."
+  },
+  "contract": {
+    "message": "Paid on",
+    "context": "Year screen: contract field label."
+  },
+  "contractUnknown": {
+    "message": "Not set",
+    "context": "Year screen: contract not chosen."
+  },
+  "contractEmployment": {
+    "message": "Contract of employment",
+    "context": "Contract kind."
+  },
+  "contractMandate": {
+    "message": "Contract of mandate",
+    "context": "Contract kind."
+  },
+  "contractB2b": {
+    "message": "Own business (B2B)",
+    "context": "Contract kind."
+  },
+  "contractOther": {
+    "message": "Other",
+    "context": "Contract kind."
+  },
+  "milestonePit": {
+    "message": "{name} turns 26: from {month} pay is taxed (the PIT relief for the young ends), so net pay drops.",
+    "context": "Year screen: expected change in pay; {month} is a month name."
+  },
+  "milestoneZus": {
+    "message": "{name}: from {month} ZUS and health contributions start on the contract of mandate (end of student status or 26), so net pay drops noticeably.",
+    "context": "Year screen: expected change in pay."
+  },
+  "milestoneNoChange": {
+    "message": "{name} finishes studying: on a contract of employment this doesn’t change pay (from {month}).",
+    "context": "Year screen: information, no change needed."
+  },
+  "milestoneCovered": {
+    "message": "New pay entered.",
+    "context": "Year screen: appended once a change was entered for the month."
+  },
+  "enterNewPay": {
+    "message": "Enter the new net pay",
+    "context": "Year screen: button on an expected change."
+  },
+  "stepsTitle": {
+    "message": "Changes in pay",
+    "context": "Year screen: list title."
+  },
+  "stepsEmpty": {
+    "message": "None yet: the year assumes today’s usual pay.",
+    "context": "Year screen: empty list."
+  },
+  "stepLine": {
+    "message": "{name}: {amount} a month from {month}",
+    "context": "Year screen: one change; {month} is month and year."
+  },
+  "newStep": {
+    "message": "Change in pay",
+    "context": "Year screen: button to add one."
+  },
+  "addStep": {
+    "message": "Add",
+    "context": "Year screen: confirms a change in pay."
+  },
+  "who": {
+    "message": "Who",
+    "context": "Field label."
+  },
+  "fromMonth": {
+    "message": "From",
+    "context": "Field label: month a change starts."
+  },
+  "netPay": {
+    "message": "Net a month",
+    "context": "Field label."
+  },
+  "reason": {
+    "message": "Why",
+    "context": "Field label."
+  },
+  "stepNote": {
+    "message": "Note (optional)",
+    "context": "Field label."
+  },
+  "reasonRaise": {
+    "message": "Raise",
+    "context": "Reason for a change in pay."
+  },
+  "reasonTurns26": {
+    "message": "Turned 26",
+    "context": "Reason for a change in pay."
+  },
+  "reasonStudentEnds": {
+    "message": "End of studies",
+    "context": "Reason for a change in pay."
+  },
+  "reasonNewJob": {
+    "message": "New job",
+    "context": "Reason for a change in pay."
+  },
+  "reasonOther": {
+    "message": "Other",
+    "context": "Reason for a change in pay."
+  },
+  "payRules": {
+    "message": "Pay is entered net, as it lands on the account. The app only knows when it changes: the PIT relief for the young covers contracts of employment and of mandate until the 26th birthday and up to 85,528 zł earned in the year; a student under 26 on a contract of mandate pays no ZUS. Check the amounts on your payslip.",
+    "context": "Year screen: footnote of the pay card."
+  },
+  "remove": {
+    "message": "Remove",
+    "context": "Button (screen readers)."
+  },
+  "cancel": {
+    "message": "Cancel",
+    "context": "Button."
+  },
+  "eventsTitle": {
+    "message": "Big expenses of the year",
+    "context": "Year screen: card title."
+  },
+  "eventsHelp": {
+    "message": "Bills that don’t come every month, the yearly ones found in last year’s spending, your goals’ dates, and one-off changes you know of.",
+    "context": "Year screen: card description."
+  },
+  "eventsEmpty": {
+    "message": "Nothing big in this year yet.",
+    "context": "Year screen: empty."
+  },
+  "eventBill": {
+    "message": "Regular bill",
+    "context": "Year screen: kind of entry."
+  },
+  "eventDetected": {
+    "message": "Paid in this month last year: add it under Regular costs to be sure",
+    "context": "Year screen: kind of entry, found in history."
+  },
+  "eventGoal": {
+    "message": "Goal’s date: paid from savings",
+    "context": "Year screen: kind of entry; goals are paid from savings, not the month."
+  },
+  "adjustment": {
+    "message": "One-off change",
+    "context": "Year screen: an adjustment entered by hand."
+  },
+  "newAdjustment": {
+    "message": "One-off change",
+    "context": "Year screen: button to add an adjustment."
+  },
+  "addAdjustment": {
+    "message": "Add",
+    "context": "Year screen: confirms an adjustment."
+  },
+  "adjustMore": {
+    "message": "Costs more",
+    "context": "Year screen: adjustment direction."
+  },
+  "adjustLess": {
+    "message": "Costs less",
+    "context": "Year screen: adjustment direction."
+  },
+  "month": {
+    "message": "Month",
+    "context": "Field label."
+  },
+  "amount": {
+    "message": "Amount",
+    "context": "Field label."
+  },
+  "category": {
+    "message": "Category",
+    "context": "Field label."
+  },
+  "noCategory": {
+    "message": "No category",
+    "context": "Option: adjustment not tied to a category."
+  },
+  "whatFor": {
+    "message": "What for",
+    "context": "Field label."
+  },
+  "whatForPlaceholder": {
+    "message": "e.g. wedding, new rent",
+    "context": "Placeholder."
+  },
+  "eventsGoalsHint": {
+    "message": "A big planned purchase is a savings goal with a date: add it on the Savings tab, and what it needs a month shows up here as savings.",
+    "context": "Year screen: footnote of the events card."
+  },
+  "cardTitle": {
+    "message": "Plan the year",
+    "context": "Budget tab: card leading to the year screen."
+  },
+  "cardHelp": {
+    "message": "Pay through the year, the big bills, and the months that come up short.",
+    "context": "Budget tab: card leading to the year screen."
+  }
+}

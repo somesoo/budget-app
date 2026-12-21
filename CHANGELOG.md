@@ -8,8 +8,10 @@
   raise splits between saving and spending, every month's likely spending
   (seasons, inflation, the rarer bills and yearly ones found in history),
   goals' dates, one-off changes, and the months that come up short. Saved
-  for the household; migration `0024_year_plans`. The month planner can
-  start from it. See [docs/year.md](docs/year.md).
+  for the household with migrations `0024_year_plans` and
+  `0025_year_plan_dismissed`. Set category amounts for a range of months,
+  check the reserve needed before a short month and preview higher costs.
+  The month planner can start from the saved plan. See [docs/year.md](docs/year.md).
 - **Keys for other apps.** Settings → Other apps makes a key that lets a home
   dashboard read the month (`/api/v1/summary`, `/api/v1/month`) and, if
   allowed, add an expense (`POST /api/v1/expenses`) without the shared

@@ -1,29 +1,38 @@
-import { ArrowsClockwise, CalendarCheck, Check, Plus, Question, Target, Trash, X } from '@phosphor-icons/react'
+import {
+  ArrowsClockwise,
+  CalendarCheck,
+  Check,
+  PencilSimple,
+  Plus,
+  Question,
+  Target,
+  Trash,
+  X,
+} from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MoneyInput } from '../budget/MoneyInput'
 import { Segments, Select } from '../savings/fields'
-import { MonthField } from './PayCard'
+import { BottomSheet } from '../history/BottomSheet'
+import { RecurringSheet } from '../regular/RecurringSheet'
+import { useDeviceUser } from '../../hooks/useDeviceUser'
+import { isOthersAllowance } from '../../lib/allowance'
 import { useSaveRecurring } from '../../hooks/useRecurring'
 import { currentMonthKey, formatMoneyWhole, formatMonth, formatMonthName } from '../../lib/calculations'
-import type { YearEvent } from '../../lib/yearPlan'
+import { billFunding, type YearEvent } from '../../lib/yearPlan'
 import type { Category, YearAdjustment } from '../../types'
 import { t } from '../../i18n'
 
 interface Props {
   year: number
   events: YearEvent[]
+  editable: string[]
+  onEdit: (entry: YearAdjustment, index?: number) => void
   categories: Category[]
   adjustments: YearAdjustment[]
   onAdjustments: (a: YearAdjustment[]) => void
   /** Detected payments answered "a one-off". */
   dismissed: string[]
   onDismissed: (keys: string[]) => void
-}
-
-/** Months from `from` to `to`, at least one: how long there is to put money aside. */
-const monthsUntil = (from: string, to: string) => {
-  const n = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5))
-  return Math.max(n, 0) + 1
 }
 
 /**
@@ -37,27 +46,48 @@ const monthsUntil = (from: string, to: string) => {
  *   don't repeat and a guess shouldn't move the forecast;
  * - goals with a date this year, which are savings, not spending.
  */
-export function EventsCard({ year, events, categories, adjustments, onAdjustments, dismissed, onDismissed }: Props) {
-  const [adding, setAdding] = useState<(YearAdjustment & { more: boolean }) | null>(null)
+export function EventsCard({
+  year,
+  events,
+  editable,
+  onEdit,
+  categories,
+  adjustments,
+  onAdjustments,
+  dismissed,
+  onDismissed,
+}: Props) {
+  const [recurring, setRecurring] = useState(false)
   const saveRecurring = useSaveRecurring()
   const nameOf = (id: string | null) => categories.find((c) => c.id === id)?.name ?? null
   const now = currentMonthKey()
   const start = now > `${year}-01` ? now : `${year}-01`
 
-  const bills = events.filter((e) => e.kind === 'bill' && e.month >= start)
-  const questions = events.filter((e) => e.kind === 'detected_bill').sort((a, b) => b.amount - a.amount)
+  const bills = events.filter((e) => e.kind === 'bill' && !e.paid && e.month >= start)
+  const { person } = useDeviceUser()
+  const questions = events
+    .filter(
+      (e) =>
+        e.kind === 'detected_bill' &&
+        !isOthersAllowance(
+          categories.find((c) => c.id === e.categoryId),
+          person,
+        ),
+    )
+    .sort((a, b) => b.amount - a.amount)
   const goals = events.filter((e) => e.kind === 'goal')
   const sure = [
     ...bills.map((e, i) => ({ month: e.month, amount: e.amount, node: billRow(e, i) })),
     ...adjustments
       .map((a, i) => ({ a, i }))
-      .filter(({ a }) => a.amount > 0 && a.month >= start)
+      .filter(({ a }) => !a.kind && a.amount > 0 && a.month >= start && a.month.startsWith(String(year)))
       .map(({ a, i }) => ({ month: a.month, amount: a.amount, node: adjustmentRow(a, i) })),
   ].sort((x, y) => x.month.localeCompare(y.month) || y.amount - x.amount)
   const sureTotal = sure.reduce((sum, x) => sum + x.amount, 0)
-  // each paid in its month, so each needs its amount spread over the months until then
-  const perMonth = sure.reduce((sum, x) => sum + x.amount / monthsUntil(now, x.month), 0)
-  const less = adjustments.map((a, i) => ({ a, i })).filter(({ a }) => a.amount < 0)
+  const funding = billFunding(start, sure)
+  const less = adjustments
+    .map((a, i) => ({ a, i }))
+    .filter(({ a }) => !a.kind && a.amount < 0 && a.month >= start)
 
   function billRow(e: YearEvent, i: number) {
     const category = nameOf(e.categoryId)
@@ -93,6 +123,14 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
         </span>
         <button
           type="button"
+          onClick={() => onEdit(a, i)}
+          aria-label={t('year.editAdjustment')}
+          className="-my-1 rounded-full p-1.5 text-accent-soft active:bg-white/10"
+        >
+          <PencilSimple aria-hidden />
+        </button>
+        <button
+          type="button"
           onClick={() => onAdjustments(adjustments.filter((_, j) => j !== i))}
           aria-label={t('year.remove')}
           className="-my-1 rounded-full p-1.5 text-muted active:bg-white/10"
@@ -103,23 +141,69 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
     )
   }
 
-  const answerButton = 'flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white active:scale-[0.97] disabled:opacity-40'
+  const answerButton =
+    'flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white active:scale-[0.97] disabled:opacity-40'
 
   return (
     <section className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
       <h2 className="text-base font-semibold text-white">{t('year.eventsTitle')}</h2>
+      {start <= `${year}-12` && (
+        <div className="my-3 flex flex-wrap gap-2">
+          {editable.length > 0 && (
+            <button
+              type="button"
+              className={answerButton}
+              onClick={() => onEdit({ month: editable[0], amount: 0, note: null, category_id: null })}
+            >
+              <Plus /> {t('year.newAdjustment')}
+            </button>
+          )}
+          <button type="button" className={answerButton} onClick={() => setRecurring(true)}>
+            <ArrowsClockwise /> {t('year.newBill')}
+          </button>
+        </div>
+      )}
+      {recurring && <RecurringSheet kind="bill" onClose={() => setRecurring(false)} />}
 
-      {sure.length === 0 ? (
+      {start > `${year}-12` ? null : sure.length === 0 ? (
         <p className="mt-1 text-sm text-slate-300">{t('year.sureEmpty')}</p>
       ) : (
         <>
           <p className="mt-1 text-sm text-slate-300">
-            {t('year.sureSummary', { total: formatMoneyWhole(sureTotal), perMonth: formatMoneyWhole(Math.ceil(perMonth)) })}
+            {t('year.sureSummary', {
+              total: formatMoneyWhole(sureTotal),
+              perMonth: formatMoneyWhole(funding[0].amount),
+            })}
           </p>
+          <details className="mt-2 text-xs">
+            <summary className="cursor-pointer text-accent-soft">{t('year.funding')}</summary>
+            <p className="mt-1 text-muted">{t('year.fundingHint')}</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {funding.map((f) => (
+                <div key={f.month}>
+                  <span className="block text-muted">{formatMonthName(f.month)}</span>
+                  {formatMoneyWhole(f.amount)}
+                </div>
+              ))}
+            </div>
+          </details>
           <ul className="mt-3 grid gap-1.5">{sure.map((x) => x.node)}</ul>
         </>
       )}
 
+      {sure.some((x) => !editable.includes(x.month)) && (
+        <p className="mt-2 text-xs text-amber-200">{t('year.checkPlan')}</p>
+      )}
+      {saveRecurring.error && (
+        <p role="alert" className="text-sm text-red-300">
+          {saveRecurring.error.message}
+        </p>
+      )}
+      {dismissed.length > 0 && (
+        <button type="button" className="mt-3 text-xs text-accent-soft" onClick={() => onDismissed([])}>
+          {t('year.resetQuestions', { count: dismissed.length })}
+        </button>
+      )}
       {questions.length > 0 && (
         <div className="mt-5">
           <h3 className="text-sm font-semibold text-white">{t('year.questionsTitle')}</h3>
@@ -128,7 +212,10 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
             {questions.map((e) => {
               const category = nameOf(e.categoryId)
               return (
-                <li key={`q-${e.key}-${e.month}`} className="rounded-2xl bg-white/[0.03] p-3 text-sm ring-1 ring-white/5">
+                <li
+                  key={`q-${e.key}-${e.month}`}
+                  className="rounded-2xl bg-white/[0.03] p-3 text-sm ring-1 ring-white/5"
+                >
                   <p className="flex items-start gap-2">
                     <Question aria-hidden className="mt-0.5 shrink-0 text-amber-200" />
                     <span className="min-w-0 flex-1">
@@ -161,6 +248,7 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
                     </button>
                     <button
                       type="button"
+                      disabled={!editable.includes(e.month)}
                       onClick={() =>
                         onAdjustments([
                           ...adjustments,
@@ -179,6 +267,9 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
                       <X aria-hidden /> {t('year.answerOneOff')}
                     </button>
                   </div>
+                  {!editable.includes(e.month) && (
+                    <p className="mt-2 text-xs text-amber-200">{t('year.checkPlan')}</p>
+                  )}
                 </li>
               )
             })}
@@ -212,93 +303,104 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
         </div>
       )}
 
-      {adding ? (
-        <div className="mt-4 grid gap-2 rounded-2xl bg-white/[0.03] p-3 ring-1 ring-white/10">
-          <Segments
-            value={adding.more ? 'more' : 'less'}
-            onChange={(v) => setAdding({ ...adding, more: v === 'more' })}
-            options={[
-              { value: 'more', label: t('year.adjustMore') },
-              { value: 'less', label: t('year.adjustLess') },
-            ]}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <MonthField
-              label={t('year.month')}
-              years={[year]}
-              clearable={false}
-              value={adding.month}
-              onChange={(month) => month && setAdding({ ...adding, month })}
-            />
-            <label className="grid gap-1">
-              <span className="text-xs text-muted">{t('year.amount')}</span>
-              <MoneyInput
-                label={t('year.amount')}
-                value={adding.amount}
-                onChange={(amount) => setAdding({ ...adding, amount })}
-              />
-            </label>
-            <label className="col-span-2 grid gap-1">
-              <span className="text-xs text-muted">{t('year.category')}</span>
-              <Select
-                value={adding.category_id ?? ''}
-                onChange={(v) => setAdding({ ...adding, category_id: v || null })}
-              >
-                <option value="">{t('year.noCategory')}</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="col-span-2 grid gap-1">
-              <span className="text-xs text-muted">{t('year.whatFor')}</span>
-              <input
-                value={adding.note ?? ''}
-                onChange={(e) => setAdding({ ...adding, note: e.target.value || null })}
-                placeholder={t('year.whatForPlaceholder')}
-                className="rounded-xl bg-white/5 px-2.5 py-1.5 text-sm text-white ring-1 ring-white/10 placeholder:text-muted focus:outline-none focus:ring-white/40"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setAdding(null)}
-              className="rounded-full px-3 py-2 text-sm text-muted active:bg-white/10"
-            >
-              {t('year.cancel')}
-            </button>
-            <button
-              type="button"
-              disabled={adding.amount <= 0}
-              onClick={() => {
-                const { more, ...a } = adding
-                onAdjustments([...adjustments, { ...a, amount: more ? a.amount : -a.amount }])
-                setAdding(null)
-              }}
-              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-40"
-            >
-              {t('year.addAdjustment')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() =>
-            setAdding({ month: `${year}-01`, amount: 0, category_id: null, note: null, more: true })
-          }
-          className="mt-4 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white active:scale-[0.97]"
-        >
-          <Plus weight="bold" aria-hidden /> {t('year.newAdjustment')}
-        </button>
-      )}
-
-      <p className="mt-3 text-xs text-muted">
-        {t('year.eventsGoalsHint')}
-      </p>
+      <p className="mt-3 text-xs text-muted">{t('year.eventsGoalsHint')}</p>
     </section>
+  )
+}
+
+export function AdjustmentSheet({
+  entry,
+  editing,
+  editable,
+  categories,
+  onSubmit,
+  onClose,
+}: {
+  entry: YearAdjustment
+  editing: boolean
+  editable: string[]
+  categories: Category[]
+  onSubmit: (a: YearAdjustment) => void
+  onClose: () => void
+}) {
+  const [adding, setAdding] = useState({ ...entry, more: entry.amount >= 0, amount: Math.abs(entry.amount) })
+  return (
+    <BottomSheet title={editing ? t('year.editAdjustment') : t('year.newAdjustment')} onClose={onClose}>
+      <div className="grid gap-4">
+        <Segments
+          value={adding.more ? 'more' : 'less'}
+          onChange={(v) => setAdding({ ...adding, more: v === 'more' })}
+          options={[
+            { value: 'more', label: t('year.adjustMore') },
+            { value: 'less', label: t('year.adjustLess') },
+          ]}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-1">
+            <span className="text-xs text-muted">{t('year.month')}</span>
+            <Select value={adding.month} onChange={(month) => setAdding({ ...adding, month })}>
+              {editable.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonthName(m)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="grid gap-1">
+            <span className="text-xs text-muted">{t('year.amount')}</span>
+            <MoneyInput
+              label={t('year.amount')}
+              value={adding.amount}
+              onChange={(amount) => setAdding({ ...adding, amount })}
+            />
+          </div>
+          <label className="col-span-2 grid gap-1">
+            <span className="text-xs text-muted">{t('year.category')}</span>
+            <Select
+              value={adding.category_id ?? ''}
+              onChange={(v) => setAdding({ ...adding, category_id: v || null })}
+            >
+              <option value="">{t('year.noCategory')}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="col-span-2 grid gap-1">
+            <span className="text-xs text-muted">{t('year.whatFor')}</span>
+            <input
+              value={adding.note ?? ''}
+              onChange={(e) => setAdding({ ...adding, note: e.target.value || null })}
+              placeholder={t('year.whatForPlaceholder')}
+              className="rounded-xl bg-white/5 px-2.5 py-1.5 text-sm text-white ring-1 ring-white/10 placeholder:text-muted focus:outline-none focus:ring-white/40"
+            />
+          </label>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full px-3 py-2 text-sm text-muted active:bg-white/10"
+          >
+            {t('year.cancel')}
+          </button>
+          <button
+            type="button"
+            disabled={
+              !Number.isFinite(adding.amount) || adding.amount <= 0 || !editable.includes(adding.month)
+            }
+            onClick={() => {
+              const { more, ...a } = adding
+              onSubmit({ ...a, amount: more ? a.amount : -a.amount })
+            }}
+            className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-40"
+          >
+            {editing ? t('year.apply') : t('year.addAdjustment')}
+          </button>
+        </div>
+      </div>
+    </BottomSheet>
   )
 }

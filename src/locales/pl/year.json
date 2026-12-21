@@ -1,7 +1,7 @@
 {
   "title": {
-    "message": "Rok {year}",
-    "context": "Year screen title; {year} is e.g. 2027."
+    "message": "Plan na {year}",
+    "context": "Year planner. Plan for {year}"
   },
   "previous": {
     "message": "Poprzedni rok",
@@ -36,8 +36,8 @@
     "context": "Year screen: saving failed."
   },
   "noHistory": {
-    "message": "Nie ma jeszcze zapisanych wydatków, więc rok liczy się z planów miesięcy i tego, co tu wpiszesz. Z każdym zapisanym miesiącem będzie trafniej.",
-    "context": "Year screen: notice when there is no history."
+    "message": "Brakuje pełnych miesięcy w historii. Prognoza bazuje na limitach kategorii i stałych rachunkach.",
+    "context": "Year planner. No complete spending history yet. Estimates start from your category limits and recurring bills."
   },
   "income": {
     "message": "Dochód",
@@ -47,41 +47,17 @@
     "message": "Wydatki",
     "context": "Year screen: spending (figure label, table column)."
   },
-  "spendingHigh": {
-    "message": "do {amount} w droższym roku",
-    "context": "Year screen: under the yearly spending, the pessimistic estimate."
-  },
   "savings": {
     "message": "Oszczędności",
     "context": "Year screen: put aside (figure label, table column)."
   },
-  "leftover": {
-    "message": "Zostaje",
-    "context": "Year screen: income minus spending and savings, when positive."
-  },
-  "short": {
-    "message": "Brakuje",
-    "context": "Year screen: the same when negative."
-  },
-  "shortMonths": {
-    "message": "Te miesiące się nie dopinają: {months}. Przesuń oszczędności, zaplanuj mniej wydatków albo zostaw zapas z wcześniejszych miesięcy.",
-    "context": "Year screen: warning; {months} is a list of month names."
-  },
   "chartTitle": {
-    "message": "Miesiąc po miesiącu",
-    "context": "Year screen: chart title."
-  },
-  "chartHeadline": {
-    "message": "Najdroższy będzie prawdopodobnie miesiąc {month}: około {amount}.",
-    "context": "Year screen: chart takeaway; {month} is a month name."
+    "message": "Bilans miesięczny",
+    "context": "Year planner. Monthly balance"
   },
   "chartNote": {
-    "message": "Słupki to spodziewane wydatki, przerywana linia to średni miesięczny dochód. W tabeli ✓ to miesiąc z własnym planem, • miesiąc, który już minął.",
-    "context": "Year screen: note under the chart."
-  },
-  "avgIncome": {
-    "message": "średni dochód",
-    "context": "Year screen: label of the chart's reference line."
+    "message": "Dochód po wydatkach i oszczędnościach. Wybierz miesiąc, żeby zobaczyć szczegóły. Bledsze słupki to minione miesiące.",
+    "context": "Year planner. Income less spending and savings. Select a month to see the details. Faded bars show past months."
   },
   "colMonth": {
     "message": "Miesiąc",
@@ -292,8 +268,8 @@
     "context": "Year screen: an adjustment entered by hand."
   },
   "newAdjustment": {
-    "message": "Jednorazowa zmiana",
-    "context": "Year screen: button to add an adjustment."
+    "message": "Dodaj wydatek",
+    "context": "Year planner. Add one-off"
   },
   "addAdjustment": {
     "message": "Dodaj",
@@ -408,20 +384,20 @@
     "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
   },
   "sureSummary": {
-    "message": "Pewne większe wydatki do końca roku: {total}. Żeby każdy był gotowy na czas, odkładaj od teraz około {perMonth} miesięcznie (np. w funduszu na rachunki).",
-    "context": "Big expenses card: total of sure (regular rarer bills + entered one-offs) expenses left this year, and the monthly amount to put aside so each is ready in time."
+    "message": "Do zapłaty łącznie {total}. Na pierwszy miesiąc przypada {perMonth}. Każdą kwotę rozkładamy do miesiąca płatności włącznie.",
+    "context": "Year planner. Upcoming expenses total {total}. Starting this year’s first remaining month, set aside {perMonth} in the first month. Each amount is spread until it falls due."
   },
   "sureEmpty": {
-    "message": "Brak pewnych większych wydatków. Dodaj rzadsze rachunki (ubezpieczenie, przegląd, abonament roczny) w Stałych kosztach albo wpisz niżej, co wiesz, że Cię czeka.",
-    "context": "Big expenses card when nothing sure is coming: how to add some."
+    "message": "Dodaj ubezpieczenie, wyjazd lub inny wydatek poza zwykłym miesięcznym budżetem.",
+    "context": "Year planner. Add insurance, a trip or another expense that falls outside your usual monthly budget."
   },
   "questionsTitle": {
     "message": "Do sprawdzenia: duże płatności sprzed roku",
     "context": "Big expenses card, section of payments found in last year history that may or may not repeat."
   },
   "questionsHelp": {
-    "message": "Nie są wliczone w prognozę, dopóki nie odpowiesz. „Co roku” dodaje stały koszt, „Tylko w {year}” wpisuje jednorazową zmianę w tym miesiącu, „Jednorazowe” chowa pozycję.",
-    "context": "Explains the three answer buttons; {year} is the planned year."
+    "message": "Liczymy tylko potwierdzone płatności. „Co roku” od razu zapisuje stały rachunek. „Tylko w {year}” dodaje wydatek do szkicu.",
+    "context": "Year planner. Only confirmed payments count. “Every year” saves a recurring bill immediately. “Only in {year}” adds it to the draft."
   },
   "questionLine": {
     "message": "Zapłacone: {month}. Powtórzy się?",
@@ -436,8 +412,8 @@
     "context": "Answer button: it happens again only in the planned year {year} (adds a one-off change)."
   },
   "answerOneOff": {
-    "message": "Jednorazowe",
-    "context": "Answer button: it was a one-off and won't repeat (hides it)."
+    "message": "Nie powtórzy się",
+    "context": "Year planner. Won’t repeat"
   },
   "lessTitle": {
     "message": "Mniejsze wydatki niż zwykle",
@@ -450,5 +426,169 @@
   "goalsHelp": {
     "message": "To nie wydatki z budżetu: na cele odkładasz w Oszczędnościach, a miesięczna kwota jest w kolumnie oszczędności.",
     "context": "Explains that goals are savings, not budget spending."
+  },
+  "basis": {
+    "message": "Miesiące z danymi {count}/12 · Inflacja {inflation}% rocznie",
+    "context": "Year planner. Months in history · {count} of 12   /   Inflation · {inflation}% a year"
+  },
+  "start": {
+    "message": "Zapisz prognozę jako plan",
+    "context": "Year planner. Save this forecast as my plan"
+  },
+  "actual": {
+    "message": "Wykonanie",
+    "context": "Year planner. Actual"
+  },
+  "monthPlan": {
+    "message": "Plan miesiąca",
+    "context": "Year planner. Monthly plan"
+  },
+  "forecast": {
+    "message": "Prognoza",
+    "context": "Year planner. Forecast"
+  },
+  "pricier": {
+    "message": "Drożej",
+    "context": "Year planner. Higher costs"
+  },
+  "other": {
+    "message": "Pozostałe i korekty",
+    "context": "Year planner. Other and adjustments"
+  },
+  "balance": {
+    "message": "Bilans roku",
+    "context": "Year planner. Year balance"
+  },
+  "monthBalance": {
+    "message": "Bilans miesiąca",
+    "context": "Year planner. Month balance"
+  },
+  "highHint": {
+    "message": "Dla każdej prognozowanej kategorii przyjmujemy co najmniej 75. percentyl z ostatnich sześciu dostępnych miesięcy. Własne kwoty i plany miesięczne zostają bez zmian. Ten wariant służy do podglądu.",
+    "context": "Year planner. For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved."
+  },
+  "reserve": {
+    "message": "Na start potrzeba {amount} zapasu nawet po przeniesieniu wszystkich nadwyżek. Najniższe saldo · {month}.",
+    "context": "Year planner. You need {amount} at the start, even if you keep all surpluses. Lowest running balance in {month}."
+  },
+  "covered": {
+    "message": "Nadwyżki z wcześniejszych miesięcy pokryją te braki, jeśli je odłożysz.",
+    "context": "Year planner. Earlier surpluses cover these gaps if you set the money aside."
+  },
+  "table": {
+    "message": "Tabela całego roku",
+    "context": "Year planner. Full year in a table"
+  },
+  "prevMonth": {
+    "message": "Poprzedni miesiąc",
+    "context": "Year planner. Previous month"
+  },
+  "nextMonth": {
+    "message": "Następny miesiąc",
+    "context": "Year planner. Next month"
+  },
+  "logged": {
+    "message": "Wydano do tej pory · {amount}",
+    "context": "Year planner. Already spent this month · {amount}"
+  },
+  "breakdown": {
+    "message": "Wydatki według kategorii",
+    "context": "Year planner. Spending by category"
+  },
+  "includes": {
+    "message": "Rachunki i zmiany w tym miesiącu",
+    "context": "Year planner. Bills and changes this month"
+  },
+  "checkPlan": {
+    "message": "Limity z planu miesiąca mają pierwszeństwo. Sprawdź, czy uwzględniają te pozycje.",
+    "context": "Year planner. Monthly limits take priority. Check that they cover these items."
+  },
+  "editMonth": {
+    "message": "Edytuj plan miesiąca",
+    "context": "Year planner. Edit monthly plan"
+  },
+  "categories": {
+    "message": "Roczne wydatki według kategorii",
+    "context": "Year planner. Annual spending by category"
+  },
+  "categoriesHint": {
+    "message": "Wybierz kategorię i ustal kwotę na miesiąc. Pomijamy minione miesiące i te z własnym planem (✓).",
+    "context": "Year planner. Select a category to set a monthly amount. Months with their own plan (✓) and past months are skipped."
+  },
+  "manual": {
+    "message": "Własna kwota",
+    "context": "Year planner. Custom"
+  },
+  "toMonth": {
+    "message": "Do",
+    "context": "Year planner. Through"
+  },
+  "monthlyBase": {
+    "message": "Kwota miesięczna",
+    "context": "Year planner. Monthly amount"
+  },
+  "baseHint": {
+    "message": "Kwota zastępuje prognozę z inflacją i sezonowością. Uwzględnij w niej stałe miesięczne rachunki, które są dolną granicą. Rzadsze rachunki i jednorazowe zmiany doliczamy osobno.",
+    "context": "Year planner. Replaces the automatic estimate, including inflation and seasonal changes. Monthly bills are the minimum. Rarer bills and one-offs are added separately."
+  },
+  "restore": {
+    "message": "Przywróć prognozę",
+    "context": "Year planner. Use forecast"
+  },
+  "applyBase": {
+    "message": "Zastosuj · {count} mies.",
+    "context": "Year planner. Apply · {count} mo."
+  },
+  "editAdjustment": {
+    "message": "Edytuj zmianę",
+    "context": "Year planner. Edit one-off"
+  },
+  "apply": {
+    "message": "Zastosuj",
+    "context": "Year planner. Apply"
+  },
+  "newBill": {
+    "message": "Stały rachunek",
+    "context": "Year planner. Recurring bill"
+  },
+  "resetQuestions": {
+    "message": "Przywróć pominięte pozycje ({count})",
+    "context": "Year planner. Restore dismissed items ({count})"
+  },
+  "cardSummary": {
+    "message": "Bilans roku · {amount}",
+    "context": "Year planner. Annual balance · {amount}"
+  },
+  "firstShort": {
+    "message": "Pierwszy brak · {month} · {amount}",
+    "context": "Year planner. First gap · {month} · {amount}"
+  },
+  "cardReserve": {
+    "message": "Zapas na start {amount}",
+    "context": "Year planner. Starting reserve {amount}"
+  },
+  "funding": {
+    "message": "Ile odkładać co miesiąc",
+    "context": "Year planner. Monthly amounts to set aside"
+  },
+  "fundingHint": {
+    "message": "Zakładamy pusty fundusz na start. To rozłożenie wydatków w czasie. Tych kwot nie odejmujemy ponownie od bilansu.",
+    "context": "Year planner. Assumes you start with an empty fund. Bills are already in the spending estimate, so these amounts are not deducted again."
+  },
+  "range": {
+    "message": "Zakres",
+    "context": "Year planner. Range"
+  },
+  "vsPlan": {
+    "message": "Limit miesiąca {limit} · wydano względem limitu {diff}",
+    "context": "Year planner. Monthly limit {limit} · spent vs limit {diff}"
+  },
+  "unassigned": {
+    "message": "Plan roku zawiera {amount} poza kategoriami. Żeby przenieść tę kwotę do limitów, przypisz jej kategorię w planie roku.",
+    "context": "Year planner. The year plan includes {amount} outside category limits. Assign this amount in the year plan before importing it."
+  },
+  "needIncome": {
+    "message": "Brakuje prognozy dochodu. Wpisz wynagrodzenie, żeby sprawdzić, ile zostanie po wydatkach.",
+    "context": "Year planner. No income forecast yet. Add pay to see the balance after expenses."
   }
 }

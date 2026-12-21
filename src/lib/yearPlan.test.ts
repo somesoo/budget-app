@@ -3,7 +3,12 @@ import type { BudgetPlan, Category, Expense, IncomeStep, RecurringCost, YearPers
 import type { PlanBaseline } from './planning'
 import type { GoalSummary } from './savings'
 import {
+  billFunding,
+  cashOutlook,
   dueDatesInYear,
+  planningYear,
+  pricierYear,
+  setCategoryBase,
   payInMonth,
   payMilestones,
   raiseEffect,
@@ -419,5 +424,131 @@ describe('pay worked out from gross', () => {
     expect(income.byPerson.b[9]).toBe(15_000)
     expect(income.computed.b?.[9]).toBeNull()
     expect(income.computed.b?.[8]).not.toBeNull()
+  })
+})
+
+describe('annual spending decisions', () => {
+  it('switches the budget card and planner together in October', () => {
+    expect(planningYear('2026-09')).toBe(2026)
+    expect(planningYear('2026-10')).toBe(2027)
+  })
+
+  it('funds overlapping bills on time and stops after the last due month', () => {
+    expect(billFunding('2027-01', [
+      { month: '2027-03', amount: 100 },
+      { month: '2027-01', amount: 150 },
+      { month: '2026-12', amount: 500 },
+    ])).toEqual([
+      { month: '2027-01', amount: 184 },
+      { month: '2027-02', amount: 33 },
+      { month: '2027-03', amount: 33 },
+    ])
+    expect(billFunding('2027-12', [])).toEqual([])
+  })
+
+  it('counts a known bill once even when it made the same month expensive', () => {
+    const b = baseline()
+    b.categories[1].history[3] = 1400
+    const f = yearForecast({
+      ...base, baseline: b, recurring: [cost({})], inflation: 12,
+      historyExpenses: [{
+        id: 'x', category_id: 'car', amount: 1200, note: 'Car insurance',
+        expense_date: '2026-03-15', created_at: '', person: 'a',
+      }],
+      paid: [{ recurring_id: 'rc', recurring_due: '2027-03-15' }],
+      now: '2027-03',
+    })
+    expect(f.events).toHaveLength(1)
+    expect(f.events[0].paid).toBe(true)
+    expect(f.months[2].byCategory.car).toBe(1400)
+    expect(b.categories[1].history[3]).toBe(1400)
+  })
+
+  it('does not reintroduce a dismissed purchase through a seasonal peak or stack it on confirmation', () => {
+    const b = baseline()
+    b.categories[0].history[5] = 2400
+    const args = {
+      ...base, baseline: b, historyExpenses: [{
+        id: 'x', category_id: 'food', amount: 1400, note: '  PARTY ',
+        expense_date: '2026-05-01', created_at: '', person: 'a',
+      }],
+    }
+    const pending = yearForecast(args)
+    expect(pending.months[4].byCategory.food).toBe(1000)
+    expect(pending.events[0].key).toBe('food:party')
+    const dismissed = yearForecast({ ...args, dismissed: ['food:party'] })
+    expect(dismissed.months[4].byCategory.food).toBe(1000)
+    expect(dismissed.events).toEqual([])
+    const confirmed = yearForecast({ ...args, adjustments: [
+      { month: '2027-05', category_id: 'food', amount: 1400, note: 'Party' },
+    ] })
+    expect(confirmed.months[4].byCategory.food).toBe(2400)
+    expect(confirmed.events).toEqual([])
+  })
+
+  it('asks about a different payment even in the same category and month as a known bill', () => {
+    const f = yearForecast({
+      ...base, baseline: baseline(), recurring: [cost({})], historyExpenses: [{
+        id: 'x', category_id: 'car', amount: 950, note: 'Tyres',
+        expense_date: '2026-03-01', created_at: '', person: 'a',
+      }],
+    })
+    expect(f.events.map((e) => e.name)).toEqual(['Car insurance', 'Tyres'])
+  })
+
+  it('starts from limits without history and counts monthly bills as a floor', () => {
+    const f = yearForecast({
+      ...base, baseline: { ...baseline(), months: [], categories: [] },
+      recurring: [cost({ every_months: 1 }), cost({ id: 'food', category_id: 'food', every_months: 1, amount: 100 })],
+    })
+    expect(f.months[0].byCategory).toEqual({ food: 900, car: 1200 })
+    expect(f.totals.spending).toBe(12 * 2100)
+    expect(f.events).toEqual([])
+  })
+
+  it('can set, overwrite and clear monthly bases without losing one-offs or rare bills', () => {
+    const entry = { month: '2027-03', category_id: 'car', note: 'Tyres', amount: 80 }
+    const initial = setCategoryBase([entry], 'car', ['2027-02', '2027-03', '2027-04'], 300)
+    const changed = setCategoryBase(initial, 'car', ['2027-03'], 0)
+    const adjustments = setCategoryBase(changed, 'car', ['2027-04'], null)
+    expect(adjustments).toHaveLength(3)
+    const f = yearForecast({ ...base, baseline: baseline(), adjustments, recurring: [cost({})] })
+    expect(f.months.slice(1, 4).map((m) => m.byCategory.car)).toEqual([300, 1280, 200])
+  })
+
+  it('keeps logged spending and never creates negative spending from a reduction', () => {
+    const f = yearForecast({
+      ...base, baseline: baseline(), now: '2027-01',
+      adjustments: ['2027-01', '2027-02'].map((month) => ({ month, amount: -3000, category_id: null, note: null })),
+      actuals: { '2027-01': { income: 1000, spent: 415, saved: 0, byCategory: { food: 415 } } },
+    })
+    expect(f.months[0].spending).toBe(415)
+    expect(f.months[1].spending).toBe(0)
+  })
+
+  it('uses the deepest future cumulative gap, excluding past balances and later pay', () => {
+    const f = yearForecast({
+      ...base, baseline: baseline(), now: '2027-02',
+      actuals: { '2027-01': { spent: 0, income: 10000, saved: 0, byCategory: {} } },
+      income: [0, 1500, 700, 1100, ...Array(8).fill(6000)],
+    })
+    const outlook = cashOutlook(f.months)
+    expect(outlook.reserve).toBe(300)
+    expect(outlook.lowest).toBe('2027-04')
+    expect(outlook.deficits.map((m) => m.month)).toEqual(['2027-03', '2027-04'])
+    expect(cashOutlook(f.months.slice(4)).reserve).toBe(0)
+  })
+
+  it('recomputes balances and deficits under higher costs without mutating the plan', () => {
+    const b = baseline()
+    b.categories[0].history.splice(-6, 6, 1500, 1500, 1500, 1000, 1000, 1000)
+    const f = yearForecast({ ...base, baseline: b, income: Array(12).fill(1300) })
+    const high = pricierYear(f)
+    expect(f.months[0].leftover).toBe(100)
+    expect(high.months[0].leftover).toBe(-400)
+    expect(high.months[0].byCategory.food).toBe(1500)
+    expect(high.short).toContain('2027-01')
+    expect(high.months[11].cumulative).toBe(high.totals.leftover)
+    expect(high.totals.spending).toBe(f.totals.spendingHigh)
   })
 })

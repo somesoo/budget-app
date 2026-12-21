@@ -228,7 +228,7 @@ export function draftFrom(args: {
         return [c.id, previousPlan.limits[c.id]]
       }
       if (source === 'year' && yearMonth && c.id in yearMonth.byCategory) {
-        return [c.id, roundUpPlan(yearMonth.byCategory[c.id])]
+        return [c.id, yearMonth.byCategory[c.id]]
       }
       if (source === 'typical') {
         const t = typicalById.get(c.id)

@@ -167,13 +167,13 @@ export function PayCard({ draft, onChange, data }: Props) {
       net: step.net ?? 0,
       gross,
       contract: null,
-      reason: step.reason ?? 'raise',
+      reason: step.reason ?? (gross || data.basePay[person] ? 'raise' : 'new_job'),
       note: null,
     })
   }
 
   return (
-    <section className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
+    <section id="year-pay" className="scroll-mt-4 rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
       <h2 className="text-base font-semibold text-white">{t('year.payTitle')}</h2>
       <p className="mt-1 text-sm text-slate-300">
         {t('year.payTotal', { amount: formatMoneyWhole(data.income.yearTotal) })}
@@ -380,7 +380,10 @@ export function PayCard({ draft, onChange, data }: Props) {
                 <span className="text-xs text-muted">{t('year.who')}</span>
                 <Select
                   value={adding.person}
-                  onChange={(person) => setAdding({ ...adding, person, gross: grossOf(person) })}
+                  onChange={(person) => setAdding({
+                    ...adding, person, gross: grossOf(person), net: data.basePay[person] ?? 0,
+                    reason: grossOf(person) || data.basePay[person] ? 'raise' : 'new_job',
+                  })}
                 >
                   {data.people.map((p) => (
                     <option key={p} value={p}>

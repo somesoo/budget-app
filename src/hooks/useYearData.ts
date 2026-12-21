@@ -3,7 +3,7 @@ import { useBudgetsBetween } from './useBudgets'
 import { useCategories } from './useCategories'
 import { useMonthlyExpensesBetween } from './useExpenses'
 import { useIncomesBetween } from './useIncomes'
-import { useRecurringCosts } from './useRecurring'
+import { usePaidDues, useRecurringCosts } from './useRecurring'
 import { useSavingsOverview } from './useSavings'
 import {
   currentMonthKey,
@@ -45,11 +45,12 @@ export function useYearData(
   const from = monthRange(history[0] < `${year}-01` ? history[0] : `${year}-01`).from
   const to = monthRange(`${year}-12` > now ? `${year}-12` : now).to
 
-  const { data: allCategories, isLoading: categoriesLoading } = useCategories()
+  const { data: allCategories, isLoading: categoriesLoading, error: categoryError } = useCategories()
   // what the history says: this chapter only, unless this phone lets past ones count
   const expenses = useMonthlyExpensesBetween(from, to, 'plan')
   const incomes = useIncomesBetween(from, to, false, 'plan')
   const recurring = useRecurringCosts()
+  const paid = usePaidDues(year === Number(now.slice(0, 4)))
   const plans = useBudgetsBetween(`${year}-01`, `${year}-12`)
   const savings = useSavingsOverview()
 
@@ -58,6 +59,7 @@ export function useYearData(
     expenses.isLoading ||
     incomes.isLoading ||
     recurring.isLoading ||
+    paid.isLoading ||
     plans.isLoading ||
     savings.isLoading
 
@@ -114,6 +116,7 @@ export function useYearData(
       baseline,
       historyExpenses,
       recurring: recurring.data?.costs ?? [],
+      paid: paid.data?.paid,
       plans: (plans.data ?? []).filter((p) => p.month !== without),
       income: income.total,
       raisePerMonth: raise.perMonth,
@@ -126,15 +129,15 @@ export function useYearData(
     })
     const milestones = payMilestones(year, plan.people, plan.income_steps, income)
     return { income, raise, forecast, milestones }
-  }, [loaded, plan, year, now, categories, recurring.data, plans.data, savings.goals, without])
+  }, [loaded, plan, year, now, categories, recurring.data, paid.data, plans.data, savings.goals, without])
 
   return {
     loading,
-    error: expenses.error ?? incomes.error ?? recurring.error ?? plans.error ?? null,
+    error: categoryError ?? expenses.error ?? incomes.error ?? recurring.error ?? paid.error ?? plans.error ?? savings.error,
     categories,
     people: loaded.people,
     basePay: loaded.basePay,
-    hasHistory: loaded.baseline.months.length > 0,
+    historyCount: loaded.baseline.months.length,
     ...computed,
   }
 }

@@ -114,10 +114,7 @@ export function useBudgetsBetween(from: MonthKey, to: MonthKey) {
         .gte('month', from)
         .lte('month', to)
         .order('month')
-      if (error) {
-        console.warn('Budget plans unavailable:', error.message)
-        return []
-      }
+      if (error) throw error
       return (data ?? []).map(normalize)
     },
   })

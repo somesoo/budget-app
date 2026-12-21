@@ -5,8 +5,8 @@ at a glance: what comes in, what the months are likely to cost, the big
 bills, and the months that come up short. From October the screen opens on
 the next year; the arrows reach a year back and a year ahead.
 
-What you enter is saved for the whole household (migration
-`0024_year_plans.sql`) and can be changed any time. Edits are a draft until
+What you enter is saved for the whole household (migrations
+`0024_year_plans.sql` and `0025_year_plan_dismissed.sql`) and can be changed any time. Edits are a draft until
 *Save*; *Undo* drops them. The numbers themselves are worked out in the app
 from the history every time (`src/lib/yearPlan.ts`), never by the AI.
 
@@ -59,43 +59,69 @@ save: 0–100%, half by default ("save half the raise"). The saved share is
 counted as savings in each month it comes in. A later change (turning 26)
 that sets pay lower counts against it.
 
-## Month by month
+## Reading the year
 
-For every monthly category, the forecast is the larger of:
+The Budget card shows the saved year's balance, the first short month and
+any starting reserve needed. In the year screen, select a bar to see that
+month's breakdown, add an expense or open an existing monthly plan.
+Past months use logged amounts. A saved monthly plan supplies its category
+limits, income and savings. In the running month the forecast cannot go
+below spending already recorded. For past and current months with a plan
+you can compare logged spending with the original limits.
 
-- its **usual month** (the middle of its last three, so one big bill isn't
-  expected again) grown by **inflation** from now, plus the **bills** known
-  to fall due that month in it;
-- what the **same calendar month** cost the last time, when that was clearly
-  above usual (December's presents).
+The annual balance includes all twelve months. The reserve calculation
+starts at zero in the first remaining month of the selected year. It carries
+each month's income less spending and savings forward. The deepest negative
+running balance is the minimum starting reserve. For example, +500, −800,
++900 needs 300 at the start, even though the year finishes positive.
+No account balances or past surpluses are assumed. The calculation works
+by month and cannot predict an overdraft between two paydays.
 
-The bills are the regular costs paid less often than monthly (monthly ones
-are already in the usual month) and the one-off changes entered.
+## Setting spending by category
+
+Expand a category for a twelve-month breakdown. Set a monthly amount for
+any range of remaining months, or restore automatic estimates for the range.
+Past months and months with their own plans are skipped. Zero is a valid
+amount. Each override is an entry with `kind: "base"`, a category, month
+and amount in the existing `year_plans.adjustments` JSON array. Entries
+without a kind are still one-off changes.
+
+The automatic estimate uses the median of the latest three complete months,
+or the category's default limit without history. A clearly higher amount
+from the same calendar month can raise the estimate. Known monthly bills
+in a category set a floor. Inflation applies to the variable part. A manual
+amount replaces this estimate, including inflation and seasonality.
+Less frequent bills and one-off changes are added separately. Costs with
+no active category appear in the other spending line.
+
+The higher-cost preview uses at least the 75th percentile of each category's
+last six available months for automatic estimates. It recalculates the chart,
+breakdowns, deficits and reserve while leaving saved inputs alone.
 
 ## Big expenses of the year
 
 The card says what to do, in three parts:
 
 - **Sure**: rarer regular bills and one-off changes still ahead, their
-  total, and what to put aside each month from now so each is there in
-  time (each amount spread over the months until it's due).
+  total and a schedule starting in the first remaining month of the selected
+  year. Each amount is spread through its due month. A bill marked paid
+  drops out of this schedule. This assumes an empty fund. The funding amounts
+  are not deducted again from the monthly balance.
 - **To check**: big payments from a year ago that may come again
   (something with a note, paid once, in that calendar month, not a regular
   cost, from 500 zł and 5% of a usual month). They are **not counted** until
   answered: *Every year* adds a yearly regular cost, *Only in <year>* enters
   a one-off change in that month, *One-off* hides it for good (stored in
-  `year_plans.dismissed`, migration `0025`). A big month last year still
-  counts through the same-calendar-month rule above.
+  `year_plans.dismissed`, migration `0025`). Restore dismissed questions to
+  reconsider them. Detected amounts are removed from the historical category
+  before calculating seasonality, so a confirmation adds them once.
+  Creating a recurring bill saves it immediately, separately from the year
+  draft.
 - **Goals due this year**: savings, not spending; what they need a month
   is in the savings column.
 
-A month with **its own plan** uses the plan's limits, income and savings.
-A **past month** is what was logged. *Savings* for the rest is what dated
-goals need a month to be on time plus the raise's saved share. *Left* is
-income − spending − savings; months below zero are listed at the top.
-
-Spending also shows a **pricier year**: each category at its 75th percentile
-of the last six months instead of its usual month.
+Without a monthly plan, savings include what dated goals need each month
+and the chosen share of raises.
 
 ## Big planned purchases and one-off changes
 
@@ -107,6 +133,8 @@ new rent) or less spending in a month, in a category or not.
 
 ## From the year to the month
 
-In the month planner, *Year plan* (next to *Typical*) fills the limits and
-the income with the year's forecast for that month, once the year has a
-saved plan.
+Save the year's forecast, even if you have no edits. In the month planner,
+*Year plan* fills the category limits, income and savings target. Existing
+allocations and loan instalments stay in place and set a lower bound for
+savings. The month planner warns about amounts outside category limits.
+Assign a category in the year plan to transfer those amounts.

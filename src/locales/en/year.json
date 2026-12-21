@@ -1,7 +1,7 @@
 {
   "title": {
-    "message": "Year {year}",
-    "context": "Year screen title; {year} is e.g. 2027."
+    "message": "Plan for {year}",
+    "context": "Year planner. Plan for {year}"
   },
   "previous": {
     "message": "Previous year",
@@ -36,8 +36,8 @@
     "context": "Year screen: saving failed."
   },
   "noHistory": {
-    "message": "There’s no spending logged yet, so the year is worked out from your plans and what you enter here. It gets better with every month logged.",
-    "context": "Year screen: notice when there is no history."
+    "message": "No complete spending history yet. Estimates start from your category limits and recurring bills.",
+    "context": "Year planner. No complete spending history yet. Estimates start from your category limits and recurring bills."
   },
   "income": {
     "message": "Income",
@@ -47,41 +47,17 @@
     "message": "Spending",
     "context": "Year screen: spending (figure label, table column)."
   },
-  "spendingHigh": {
-    "message": "up to {amount} in a pricier year",
-    "context": "Year screen: under the yearly spending, the pessimistic estimate."
-  },
   "savings": {
     "message": "Savings",
     "context": "Year screen: put aside (figure label, table column)."
   },
-  "leftover": {
-    "message": "Left over",
-    "context": "Year screen: income minus spending and savings, when positive."
-  },
-  "short": {
-    "message": "Short",
-    "context": "Year screen: the same when negative."
-  },
-  "shortMonths": {
-    "message": "These months come up short: {months}. Move savings, plan less spending or keep a cushion from earlier months.",
-    "context": "Year screen: warning; {months} is a list of month names."
-  },
   "chartTitle": {
-    "message": "Month by month",
-    "context": "Year screen: chart title."
-  },
-  "chartHeadline": {
-    "message": "The priciest month looks like {month}: about {amount}.",
-    "context": "Year screen: chart takeaway; {month} is a month name."
+    "message": "Monthly balance",
+    "context": "Year planner. Monthly balance"
   },
   "chartNote": {
-    "message": "Bars are expected spending; the dashed line is the average monthly income. In the table ✓ marks a month with its own plan, • a month that’s over.",
-    "context": "Year screen: note under the chart."
-  },
-  "avgIncome": {
-    "message": "average income",
-    "context": "Year screen: label of the chart's reference line."
+    "message": "Income less spending and savings. Select a month to see the details. Faded bars show past months.",
+    "context": "Year planner. Income less spending and savings. Select a month to see the details. Faded bars show past months."
   },
   "colMonth": {
     "message": "Month",
@@ -292,8 +268,8 @@
     "context": "Year screen: an adjustment entered by hand."
   },
   "newAdjustment": {
-    "message": "One-off change",
-    "context": "Year screen: button to add an adjustment."
+    "message": "Add one-off",
+    "context": "Year planner. Add one-off"
   },
   "addAdjustment": {
     "message": "Add",
@@ -408,20 +384,20 @@
     "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
   },
   "sureSummary": {
-    "message": "Sure bigger expenses to the end of the year: {total}. To have each ready in time, put aside about {perMonth} a month from now (say, in a bills fund).",
-    "context": "Big expenses card: total of sure (regular rarer bills + entered one-offs) expenses left this year, and the monthly amount to put aside so each is ready in time."
+    "message": "Upcoming expenses total {total}. Starting this year’s first remaining month, set aside {perMonth} in the first month. Each amount is spread until it falls due.",
+    "context": "Year planner. Upcoming expenses total {total}. Starting this year’s first remaining month, set aside {perMonth} in the first month. Each amount is spread until it falls due."
   },
   "sureEmpty": {
-    "message": "No sure bigger expenses. Add the rarer bills (insurance, a car check, a yearly plan) under Regular costs, or enter below what you know is coming.",
-    "context": "Big expenses card when nothing sure is coming: how to add some."
+    "message": "Add insurance, a trip or another expense that falls outside your usual monthly budget.",
+    "context": "Year planner. Add insurance, a trip or another expense that falls outside your usual monthly budget."
   },
   "questionsTitle": {
     "message": "To check: big payments from a year ago",
     "context": "Big expenses card, section of payments found in last year history that may or may not repeat."
   },
   "questionsHelp": {
-    "message": "Not counted in the forecast until you answer. “Every year” adds a regular cost, “Only in {year}” enters a one-off change in that month, “One-off” hides it.",
-    "context": "Explains the three answer buttons; {year} is the planned year."
+    "message": "Only confirmed payments count. “Every year” saves a recurring bill immediately. “Only in {year}” adds it to the draft.",
+    "context": "Year planner. Only confirmed payments count. “Every year” saves a recurring bill immediately. “Only in {year}” adds it to the draft."
   },
   "questionLine": {
     "message": "Paid: {month}. Will it come again?",
@@ -436,8 +412,8 @@
     "context": "Answer button: it happens again only in the planned year {year} (adds a one-off change)."
   },
   "answerOneOff": {
-    "message": "One-off",
-    "context": "Answer button: it was a one-off and won't repeat (hides it)."
+    "message": "Won’t repeat",
+    "context": "Year planner. Won’t repeat"
   },
   "lessTitle": {
     "message": "Spending less than usual",
@@ -450,5 +426,169 @@
   "goalsHelp": {
     "message": "Not budget spending: goals are saved for under Savings, and their monthly amount is in the savings column.",
     "context": "Explains that goals are savings, not budget spending."
+  },
+  "basis": {
+    "message": "Months in history · {count} of 12   /   Inflation · {inflation}% a year",
+    "context": "Year planner. Months in history · {count} of 12   /   Inflation · {inflation}% a year"
+  },
+  "start": {
+    "message": "Save this forecast as my plan",
+    "context": "Year planner. Save this forecast as my plan"
+  },
+  "actual": {
+    "message": "Actual",
+    "context": "Year planner. Actual"
+  },
+  "monthPlan": {
+    "message": "Monthly plan",
+    "context": "Year planner. Monthly plan"
+  },
+  "forecast": {
+    "message": "Forecast",
+    "context": "Year planner. Forecast"
+  },
+  "pricier": {
+    "message": "Higher costs",
+    "context": "Year planner. Higher costs"
+  },
+  "other": {
+    "message": "Other and adjustments",
+    "context": "Year planner. Other and adjustments"
+  },
+  "balance": {
+    "message": "Year balance",
+    "context": "Year planner. Year balance"
+  },
+  "monthBalance": {
+    "message": "Month balance",
+    "context": "Year planner. Month balance"
+  },
+  "highHint": {
+    "message": "For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved.",
+    "context": "Year planner. For automatic estimates, each category uses at least its 75th percentile from up to six recent months. Your amounts and monthly plans stay fixed. This preview is not saved."
+  },
+  "reserve": {
+    "message": "You need {amount} at the start, even if you keep all surpluses. Lowest running balance in {month}.",
+    "context": "Year planner. You need {amount} at the start, even if you keep all surpluses. Lowest running balance in {month}."
+  },
+  "covered": {
+    "message": "Earlier surpluses cover these gaps if you set the money aside.",
+    "context": "Year planner. Earlier surpluses cover these gaps if you set the money aside."
+  },
+  "table": {
+    "message": "Full year in a table",
+    "context": "Year planner. Full year in a table"
+  },
+  "prevMonth": {
+    "message": "Previous month",
+    "context": "Year planner. Previous month"
+  },
+  "nextMonth": {
+    "message": "Next month",
+    "context": "Year planner. Next month"
+  },
+  "logged": {
+    "message": "Already spent this month · {amount}",
+    "context": "Year planner. Already spent this month · {amount}"
+  },
+  "breakdown": {
+    "message": "Spending by category",
+    "context": "Year planner. Spending by category"
+  },
+  "includes": {
+    "message": "Bills and changes this month",
+    "context": "Year planner. Bills and changes this month"
+  },
+  "checkPlan": {
+    "message": "Monthly limits take priority. Check that they cover these items.",
+    "context": "Year planner. Monthly limits take priority. Check that they cover these items."
+  },
+  "editMonth": {
+    "message": "Edit monthly plan",
+    "context": "Year planner. Edit monthly plan"
+  },
+  "categories": {
+    "message": "Annual spending by category",
+    "context": "Year planner. Annual spending by category"
+  },
+  "categoriesHint": {
+    "message": "Select a category to set a monthly amount. Months with their own plan (✓) and past months are skipped.",
+    "context": "Year planner. Select a category to set a monthly amount. Months with their own plan (✓) and past months are skipped."
+  },
+  "manual": {
+    "message": "Custom",
+    "context": "Year planner. Custom"
+  },
+  "toMonth": {
+    "message": "Through",
+    "context": "Year planner. Through"
+  },
+  "monthlyBase": {
+    "message": "Monthly amount",
+    "context": "Year planner. Monthly amount"
+  },
+  "baseHint": {
+    "message": "Replaces the automatic estimate, including inflation and seasonal changes. Monthly bills are the minimum. Rarer bills and one-offs are added separately.",
+    "context": "Year planner. Replaces the automatic estimate, including inflation and seasonal changes. Monthly bills are the minimum. Rarer bills and one-offs are added separately."
+  },
+  "restore": {
+    "message": "Use forecast",
+    "context": "Year planner. Use forecast"
+  },
+  "applyBase": {
+    "message": "Apply · {count} mo.",
+    "context": "Year planner. Apply · {count} mo."
+  },
+  "editAdjustment": {
+    "message": "Edit one-off",
+    "context": "Year planner. Edit one-off"
+  },
+  "apply": {
+    "message": "Apply",
+    "context": "Year planner. Apply"
+  },
+  "newBill": {
+    "message": "Recurring bill",
+    "context": "Year planner. Recurring bill"
+  },
+  "resetQuestions": {
+    "message": "Restore dismissed items ({count})",
+    "context": "Year planner. Restore dismissed items ({count})"
+  },
+  "cardSummary": {
+    "message": "Annual balance · {amount}",
+    "context": "Year planner. Annual balance · {amount}"
+  },
+  "firstShort": {
+    "message": "First gap · {month} · {amount}",
+    "context": "Year planner. First gap · {month} · {amount}"
+  },
+  "cardReserve": {
+    "message": "Starting reserve {amount}",
+    "context": "Year planner. Starting reserve {amount}"
+  },
+  "funding": {
+    "message": "Monthly amounts to set aside",
+    "context": "Year planner. Monthly amounts to set aside"
+  },
+  "fundingHint": {
+    "message": "Assumes you start with an empty fund. Bills are already in the spending estimate, so these amounts are not deducted again.",
+    "context": "Year planner. Assumes you start with an empty fund. Bills are already in the spending estimate, so these amounts are not deducted again."
+  },
+  "range": {
+    "message": "Range",
+    "context": "Year planner. Range"
+  },
+  "vsPlan": {
+    "message": "Monthly limit {limit} · spent vs limit {diff}",
+    "context": "Year planner. Monthly limit {limit} · spent vs limit {diff}"
+  },
+  "unassigned": {
+    "message": "The year plan includes {amount} outside category limits. Assign this amount in the year plan before importing it.",
+    "context": "Year planner. The year plan includes {amount} outside category limits. Assign this amount in the year plan before importing it."
+  },
+  "needIncome": {
+    "message": "No income forecast yet. Add pay to see the balance after expenses.",
+    "context": "Year planner. No income forecast yet. Add pay to see the balance after expenses."
   }
 }

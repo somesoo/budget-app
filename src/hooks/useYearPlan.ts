@@ -12,7 +12,7 @@ import type {
 
 export const yearPlanKey = (year: number) => ['year_plans', year] as const
 
-const MONTH = /^\d{4}-\d{2}$/
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const month = (v: unknown) => (typeof v === 'string' && MONTH.test(v) ? v : null)
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null)
 const rows = (raw: unknown) =>
@@ -51,10 +51,16 @@ function normalizeSteps(raw: unknown): IncomeStep[] {
 }
 
 function normalizeAdjustments(raw: unknown): YearAdjustment[] {
-  return rows(raw).flatMap((r) => {
+  return rows(raw).flatMap<YearAdjustment>((r) => {
     const m = month(r.month)
     const amount = Number(r.amount)
-    if (!m || !Number.isFinite(amount) || amount === 0) return []
+    if (!m || !Number.isFinite(amount)) return []
+    if (r.kind === 'base') {
+      return typeof r.category_id === 'string' && amount >= 0
+        ? [{ kind: 'base', month: m, category_id: r.category_id, amount, note: null }]
+        : []
+    }
+    if (r.kind || amount === 0) return []
     return [{ month: m, category_id: typeof r.category_id === 'string' ? r.category_id : null, amount, note: text(r.note) }]
   })
 }
@@ -104,7 +110,7 @@ export function useSaveYearPlan() {
       const { error } = await supabase.from('year_plans').upsert(row, { onConflict: 'year' })
       if (error) throw error
     },
-    onMutate: async (plan) => {
+    onSuccess: async (_result, plan) => {
       await qc.cancelQueries({ queryKey: yearPlanKey(plan.year) })
       qc.setQueryData<YearPlanData>(yearPlanKey(plan.year), {
         plan: { ...plan, updated_at: new Date().toISOString() },

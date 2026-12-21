@@ -368,8 +368,10 @@ export interface IncomeStep {
   note: string | null
 }
 
-/** A one-off change to a month that history can't foresee. */
+/** A monthly entry in year_plans.adjustments (JSON). */
 export interface YearAdjustment {
+  /** Absent on one-off deltas. A base replaces the usual category spend, before rare bills. */
+  kind?: 'base'
   /** YYYY-MM. */
   month: string
   /** Null: not tied to a category. */

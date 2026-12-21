@@ -97,7 +97,7 @@ export function BudgetPlanner({ month, onClose }: Props) {
   )
   const yearData = useYearData(yearDraft, month)
   const yearMonth =
-    savedYear && !yearData.loading ? (yearData.forecast.months.find((m) => m.month === month) ?? null) : null
+    savedYear && !yearData.loading && !yearData.error ? (yearData.forecast.months.find((m) => m.month === month) ?? null) : null
 
   const ready = plannerReady({
     categoriesLoaded: !categoriesLoading,
@@ -194,8 +194,10 @@ export function BudgetPlanner({ month, onClose }: Props) {
         d && {
           ...draftFrom({ source, categories, baseline, previousPlan: previous.data ?? null, yearMonth }),
           note: d.note,
-          // the chips refill the limits; where the savings go stays as set
-          savings: d.savings,
+          // Keep the split and loan instalments when importing the annual savings target.
+          savings: source === 'year' && yearMonth
+            ? Math.max(yearMonth.savings, sumAllocations(d.allocations))
+            : d.savings,
           allocations: d.allocations,
           carryover: d.carryover,
           carryoverKeep: d.carryoverKeep,
@@ -566,6 +568,11 @@ export function BudgetPlanner({ month, onClose }: Props) {
                   <FillChip onClick={() => fill('defaults')}>{t('planner.fillDefaults')}</FillChip>
                 </div>
               </div>
+              {yearMonth && yearMonth.other !== 0 && (
+                <p className="mb-2 text-xs text-amber-200">
+                  {t('year.unassigned', { amount: formatMoneyCompact(yearMonth.other) })}
+                </p>
+              )}
               <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/5">
                 {baseline.categories.map(({ category, typical, last, sameMonthLastYear }) => {
                   const value = draft.limits[category.id] ?? 0

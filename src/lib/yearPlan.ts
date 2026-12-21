@@ -7,6 +7,7 @@ import type {
   RecurringCost,
   YearAdjustment,
   YearPersonFacts,
+  YearPlan,
 } from '../types'
 import { monthKeyOfDate, roundMoney, shiftMonth, type MonthKey } from './calculations'
 import { annualBills, isSeasonal, normalizeNote, quantile } from './patterns'
@@ -445,5 +446,35 @@ export function yearForecast(args: {
       leftover: sum((x) => x.leftover),
     },
     short: out.filter((x) => x.leftover < 0).map((x) => x.month),
+  }
+}
+
+/* ---------- a plan to start from ---------- */
+
+/** Expected inflation when a year is first planned, percent. */
+export const DEFAULT_INFLATION = 4
+/** "Save half the raise". */
+export const DEFAULT_RAISE_SHARE = 50
+
+export type YearDraft = Omit<YearPlan, 'updated_at'>
+
+/** The saved plan, or a fresh one; either way one entry per person in the budget. */
+export function yearDraftOf(year: number, saved: YearPlan | null, people: Person[]): YearDraft {
+  return {
+    year,
+    inflation: saved?.inflation ?? DEFAULT_INFLATION,
+    raise_save_share: saved?.raise_save_share ?? DEFAULT_RAISE_SHARE,
+    people: people.map(
+      (person) =>
+        saved?.people.find((p) => p.person === person) ?? {
+          person,
+          turns26: null,
+          studentUntil: null,
+          contract: null,
+        },
+    ),
+    income_steps: saved?.income_steps ?? [],
+    adjustments: saved?.adjustments ?? [],
+    note: saved?.note ?? null,
   }
 }

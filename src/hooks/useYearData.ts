@@ -34,7 +34,11 @@ const BASE_PAY_MONTHS = 3
  * being edited): loaded once, worked out again on every edit, so the numbers
  * follow the inputs as you type.
  */
-export function useYearData(plan: Omit<YearPlan, 'updated_at'>) {
+export function useYearData(
+  plan: Omit<YearPlan, 'updated_at'>,
+  /** A month whose own plan is left out, so the forecast says what the year expects of it. */
+  without?: MonthKey,
+) {
   const { year } = plan
   const now = currentMonthKey()
   const history = historyMonths(now)
@@ -109,7 +113,7 @@ export function useYearData(plan: Omit<YearPlan, 'updated_at'>) {
       baseline,
       historyExpenses,
       recurring: recurring.data?.costs ?? [],
-      plans: plans.data ?? [],
+      plans: (plans.data ?? []).filter((p) => p.month !== without),
       income: income.total,
       raisePerMonth: raise.perMonth,
       raiseSaveShare: plan.raise_save_share,
@@ -120,7 +124,7 @@ export function useYearData(plan: Omit<YearPlan, 'updated_at'>) {
     })
     const milestones = payMilestones(year, plan.people, plan.income_steps)
     return { income, raise, forecast, milestones }
-  }, [loaded, plan, year, now, categories, recurring.data, plans.data, savings.goals])
+  }, [loaded, plan, year, now, categories, recurring.data, plans.data, savings.goals, without])
 
   return {
     loading,

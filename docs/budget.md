@@ -26,7 +26,7 @@ over you are.
 For each category it shows what it has actually cost: *typical* (average of
 the last 3 complete months), *last* month, and the same month a year ago,
 each one tap to adopt, rounded up to 10 zł. *Start from* refills everything
-from last month's plan, typical spending, or the defaults. "What's different
+from last month's plan, the [year plan](year.md), typical spending, or the defaults. "What's different
 about this month?" is a note saved with the plan.
 
 ## From the paycheck

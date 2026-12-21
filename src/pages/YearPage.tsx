@@ -15,40 +15,13 @@ import {
   formatMonthShort,
 } from '../lib/calculations'
 import { personIds } from '../lib/people'
-import type { YearPlan } from '../types'
+import { yearDraftOf, type YearDraft } from '../lib/yearPlan'
 import { t } from '../i18n'
 
-type Draft = Omit<YearPlan, 'updated_at'>
+type Draft = YearDraft
 
 /** From October on, the year being planned is the next one. */
 const PLAN_NEXT_FROM_MONTH = 10
-/** Expected inflation when a year is first planned, percent. */
-const DEFAULT_INFLATION = 4
-/** "Save half the raise". */
-const DEFAULT_RAISE_SHARE = 50
-
-/** The saved plan, or a fresh one; either way one entry per person in the budget. */
-function draftOf(year: number, saved: YearPlan | null): Draft {
-  const people = personIds().map(
-    (person) =>
-      saved?.people.find((p) => p.person === person) ?? {
-        person,
-        turns26: null,
-        studentUntil: null,
-        contract: null,
-      },
-  )
-  return {
-    year,
-    inflation: saved?.inflation ?? DEFAULT_INFLATION,
-    raise_save_share: saved?.raise_save_share ?? DEFAULT_RAISE_SHARE,
-    people,
-    income_steps: saved?.income_steps ?? [],
-    adjustments: saved?.adjustments ?? [],
-    note: saved?.note ?? null,
-  }
-}
-
 const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
@@ -72,7 +45,7 @@ export function YearPage() {
   const [error, setError] = useState<string | null>(null)
 
   const savedDraft = useMemo(
-    () => (saved.data ? draftOf(year, saved.data.plan) : null),
+    () => (saved.data ? yearDraftOf(year, saved.data.plan, personIds()) : null),
     [saved.data, year],
   )
   // a fresh draft for each year; when the other phone saves, follow it unless

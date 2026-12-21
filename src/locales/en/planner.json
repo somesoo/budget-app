@@ -129,6 +129,10 @@
     "message": "{month}’s plan",
     "context": "Budget planner: chip that copies the previous month's limits; {month} is the month name alone, e.g. 'September’s plan'."
   },
+  "fillYear": {
+    "message": "Year plan",
+    "context": "Budget planner: chip that fills every limit and the income with the year plan's forecast for the month (the Year screen)."
+  },
   "fillTypical": {
     "message": "Typical",
     "context": "Budget planner: chip that fills every limit with what the category typically costs."

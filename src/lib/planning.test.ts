@@ -160,3 +160,19 @@ describe('sameCalendarMonth', () => {
     expect(sameCalendarMonth(months, [900, 100, 200], '2027-05')).toBeNull()
   })
 })
+
+describe("draftFrom 'year'", () => {
+  const c = (id: string, monthly_limit: number) =>
+    ({ id, name: id, monthly_limit, archived: false, kind: 'monthly' }) as Category
+  it("takes the year plan's forecast for the month, rounded up, and its income", () => {
+    const draft = draftFrom({
+      source: 'year',
+      categories: [c('food', 900), c('new', 50)],
+      baseline,
+      previousPlan: null,
+      yearMonth: { byCategory: { food: 1234 }, income: 8600 },
+    })
+    expect(draft.limits).toEqual({ food: 1240, new: 50 })
+    expect(draft.income).toBe(8600)
+  })
+})

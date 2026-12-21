@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The year.** Budget → *Plan the year*: net pay per person through the
+  year with the months turning 26 or the end of studies changes it, how a
+  raise splits between saving and spending, every month's likely spending
+  (seasons, inflation, the rarer bills and yearly ones found in history),
+  goals' dates, one-off changes, and the months that come up short. Saved
+  for the household; migration `0024_year_plans`. The month planner can
+  start from it. See [docs/year.md](docs/year.md).
 - **Keys for other apps.** Settings → Other apps makes a key that lets a home
   dashboard read the month (`/api/v1/summary`, `/api/v1/month`) and, if
   allowed, add an expense (`POST /api/v1/expenses`) without the shared

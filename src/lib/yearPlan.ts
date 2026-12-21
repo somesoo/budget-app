@@ -11,6 +11,7 @@ import type {
 } from '../types'
 import { monthKeyOfDate, roundMoney, shiftMonth, type MonthKey } from './calculations'
 import { annualBills, isSeasonal, normalizeNote, quantile } from './patterns'
+import { isCalculable, netSchedule, type MonthPay, type PersonPayFacts } from './plPay'
 import { sameCalendarMonth, type PlanBaseline } from './planning'
 import { addMonths } from './recurring'
 import { monthsBetween, type GoalSummary } from './savings'
@@ -19,9 +20,13 @@ import { monthsBetween, type GoalSummary } from './savings'
  * Planning a calendar year. Like the rest of lib/, arithmetic only: the year
  * screen shows these numbers, and none of them comes from the AI.
  *
- * Pay is entered net, as it lands on the account. What the app knows about
- * Polish pay is only *when* it changes, so it can ask for the new figure at
- * the right month rather than let the year assume today's pay all through:
+ * Pay comes in two ways. With a gross monthly figure on a contract of
+ * employment or of mandate, the net pay of every month is worked out by Polish
+ * rules (lib/plPay.ts): ZUS and health contribution, costs of earning, PIT
+ * 12%/32%, the relief for the young up to 85,528 zł and up to the month of the
+ * 26th birthday, and the student on mandate paying no contributions. Without
+ * gross (or on B2B) pay is taken net, as entered, and the app only says *when*
+ * Polish pay changes, so it can ask for the new figure at the right month:
  *
  * - Turning 26 ends the PIT relief for the young (zerowy PIT, "ulga dla
  *   młodych"): pay received after the birthday is taxed. It covers a contract
@@ -30,9 +35,6 @@ import { monthsBetween, type GoalSummary } from './savings'
  *   or health contribution. When the student status ends, or at 26, whichever
  *   comes first, they start: net pay drops by a good part. On a contract of
  *   employment the student status changes nothing.
- *
- * The relief also stops above 85,528 zł earned in the year; the year screen
- * says so, but with only net pay entered the app can't check it.
  */
 
 /** The twelve months of a calendar year, January first. */
@@ -66,27 +68,67 @@ export interface YearIncome {
   months: MonthKey[]
   /** Net pay per person, aligned with `months`. */
   byPerson: Record<Person, number[]>
+  /**
+   * Per person, the month's pay worked out from gross (lib/plPay), or null
+   * for a month whose net was entered as it is. Null for the whole person
+   * when none of their months is worked out.
+   */
+  computed: Record<Person, (MonthPay | null)[] | null>
   /** The household's net pay per month. */
   total: number[]
   /** The household's net pay over the year. */
   yearTotal: number
 }
 
-/** Net pay month by month for the year, per person and together. */
+/**
+ * Net pay month by month for the year, per person and together.
+ *
+ * A person with a gross pay and a contract the calculator knows has their
+ * net worked out from it for each month, with the yearly limits building up
+ * from January; a step with a gross changes the gross from its month. A
+ * step with only a net sets the net outright from its month, as does
+ * everything for someone without a gross (their usual pay from history
+ * until then).
+ */
 export function yearIncome(args: {
   year: number
   people: Person[]
   /** Each person's usual monthly pay before any step; null with no history. */
   basePay: Record<Person, number | null>
   steps: IncomeStep[]
+  facts?: YearPersonFacts[]
 }): YearIncome {
   const months = yearMonths(args.year)
   const byPerson: Record<Person, number[]> = {}
+  const computed: Record<Person, (MonthPay | null)[] | null> = {}
+  const ordered = byMonth(args.steps)
   for (const p of args.people) {
-    byPerson[p] = months.map((m) => roundMoney(payInMonth(p, m, args.basePay[p] ?? null, args.steps)))
+    const f = args.facts?.find((x) => x.person === p) ?? null
+    const calc: PersonPayFacts | null =
+      f && isCalculable(f.contract)
+        ? { contract: f.contract, turns26: f.turns26, studentUntil: f.studentUntil, pit2: f.pit2 }
+        : null
+    const gross = months.map(() => 0)
+    const manual = months.map((m, i) => {
+      let state: { gross: number } | { net: number } =
+        calc && f?.gross ? { gross: f.gross } : { net: args.basePay[p] ?? 0 }
+      for (const { s } of ordered) {
+        if (s.person !== p || s.from > m) continue
+        if (s.gross && calc) state = { gross: s.gross }
+        else if (!s.gross || s.net > 0) state = { net: s.net }
+      }
+      if ('gross' in state) {
+        gross[i] = state.gross
+        return null
+      }
+      return state.net
+    })
+    const schedule = calc && gross.some((g) => g > 0) ? netSchedule(args.year, gross, calc) : null
+    computed[p] = schedule ? schedule.map((x, i) => (manual[i] === null ? x : null)) : null
+    byPerson[p] = months.map((_, i) => roundMoney(manual[i] ?? schedule?.[i].net ?? 0))
   }
   const total = months.map((_, i) => roundMoney(args.people.reduce((sum, p) => sum + byPerson[p][i], 0)))
-  return { months, byPerson, total, yearTotal: roundMoney(total.reduce((a, b) => a + b, 0)) }
+  return { months, byPerson, computed, total, yearTotal: roundMoney(total.reduce((a, b) => a + b, 0)) }
 }
 
 export interface RaiseEffect {
@@ -111,6 +153,7 @@ export function raiseEffect(args: {
   people: Person[]
   basePay: Record<Person, number | null>
   steps: IncomeStep[]
+  facts?: YearPersonFacts[]
   /** Percent of the extra to save, 0–100. */
   saveShare: number
 }): RaiseEffect {
@@ -130,50 +173,76 @@ export type MilestoneKind =
   | 'zus_starts'
   /** Studies end on a contract of employment: pay doesn't change because of it. */
   | 'student_ends_no_change'
+  /** Still under 26, but the year's pay passed the relief's limit: taxed from here. */
+  | 'relief_limit'
 
 export interface PayMilestone {
   person: Person
   kind: MilestoneKind
   /** The first month whose pay is affected. */
   month: MonthKey
-  /** Whether new pay has to be entered for it. */
+  /** Whether new pay has to be entered for it (not when it's worked out from gross). */
   needsStep: boolean
-  /** A step for that person near the month (one month either way) is already entered. */
+  /** Its new pay is known: worked out from gross, or a step entered near the month. */
   covered: boolean
+  /** Net pay the month before and in it, when worked out from gross. */
+  before: number | null
+  after: number | null
 }
 
 /** Close enough: pay for a month often arrives at the end of the month before or the start of the next. */
 const near = (a: MonthKey, b: MonthKey) => a >= shiftMonth(b, -1) && a <= shiftMonth(b, 1)
 
 /**
- * The months in `year` when someone's net pay changes because of their age
- * or the end of their studies, so the year screen can ask for the new pay.
- * A change counts from the month after the event: the birthday's own month is
- * mostly paid before it.
+ * The months in `year` when someone's net pay changes because of their age,
+ * the end of their studies or the relief's yearly limit. A change counts from
+ * the month after the event: the birthday's own month is still exempt.
+ *
+ * With `income`, a person whose pay is worked out from gross needs nothing
+ * entered: the milestone says what net pay goes from and to.
  */
-export function payMilestones(year: number, facts: YearPersonFacts[], steps: IncomeStep[]): PayMilestone[] {
-  const months = new Set(yearMonths(year))
+export function payMilestones(
+  year: number,
+  facts: YearPersonFacts[],
+  steps: IncomeStep[],
+  income?: YearIncome,
+): PayMilestone[] {
+  const months = yearMonths(year)
   const out: PayMilestone[] = []
   const add = (person: Person, kind: MilestoneKind, month: MonthKey, needsStep: boolean) => {
-    if (!months.has(month)) return
+    const i = months.indexOf(month)
+    if (i < 0) return
+    const auto = income?.computed[person]?.[i] ?? null
+    const pay = income?.byPerson[person]
+    if (auto && pay) {
+      out.push({ person, kind, month, needsStep: false, covered: true, before: i > 0 ? pay[i - 1] : null, after: pay[i] })
+      return
+    }
     const covered = steps.some((s) => s.person === person && near(s.from, month))
-    out.push({ person, kind, month, needsStep, covered })
+    out.push({ person, kind, month, needsStep, covered, before: null, after: null })
   }
 
   for (const f of facts) {
     const relief = f.contract !== 'b2b'
     if (f.turns26 && relief) add(f.person, 'pit_relief_ends', shiftMonth(f.turns26, 1), true)
 
-    if (f.contract === 'mandate') {
+    if (f.contract === 'mandate' && f.studentUntil) {
       // the student exemption lasts to 26 at most
       const ends = [f.studentUntil, f.turns26].filter((m): m is string => !!m).sort()[0]
-      if (ends) add(f.person, 'zus_starts', shiftMonth(ends, 1), true)
+      add(f.person, 'zus_starts', shiftMonth(ends, 1), true)
     } else if (f.contract === 'employment' && f.studentUntil) {
       add(f.person, 'student_ends_no_change', shiftMonth(f.studentUntil, 1), false)
     }
+
+    // the first month taxed while still under 26: the year's pay went past the limit
+    const schedule = income?.computed[f.person]
+    if (schedule && f.turns26) {
+      const i = schedule.findIndex((x, k) => x !== null && x.tax > 0 && months[k] <= f.turns26!)
+      if (i >= 0) add(f.person, 'relief_limit', months[i], false)
+    }
   }
-  // in a month with both, ZUS first: it's the bigger change
-  const order: MilestoneKind[] = ['zus_starts', 'pit_relief_ends', 'student_ends_no_change']
+  // in a month with several, the bigger change first
+  const order: MilestoneKind[] = ['zus_starts', 'relief_limit', 'pit_relief_ends', 'student_ends_no_change']
   return out.sort((a, b) => a.month.localeCompare(b.month) || order.indexOf(a.kind) - order.indexOf(b.kind))
 }
 
@@ -471,6 +540,8 @@ export function yearDraftOf(year: number, saved: YearPlan | null, people: Person
           turns26: null,
           studentUntil: null,
           contract: null,
+          gross: null,
+          pit2: true,
         },
     ),
     income_steps: saved?.income_steps ?? [],

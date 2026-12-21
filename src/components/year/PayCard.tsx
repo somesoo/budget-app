@@ -1,8 +1,9 @@
 import { Plus, Trash, Warning } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MoneyInput } from '../budget/MoneyInput'
-import { Select } from '../savings/fields'
-import { formatMoneyWhole, formatMonth, formatMonthName } from '../../lib/calculations'
+import { Segments, Select } from '../savings/fields'
+import { currentMonthKey, formatMoneyWhole, formatMonth, formatMonthName, formatMonthShort } from '../../lib/calculations'
+import { grossFromNet, isCalculable } from '../../lib/plPay'
 import { personLabel } from '../../lib/people'
 import type { MilestoneKind, PayMilestone, YearIncome } from '../../lib/yearPlan'
 import type {
@@ -37,34 +38,87 @@ const milestoneText: Record<MilestoneKind, MessageKey> = {
   pit_relief_ends: 'year.milestonePit',
   zus_starts: 'year.milestoneZus',
   student_ends_no_change: 'year.milestoneNoChange',
+  relief_limit: 'year.milestoneLimit',
 }
 const milestoneReason: Record<MilestoneKind, IncomeStepReason> = {
   pit_relief_ends: 'turns_26',
   zus_starts: 'student_ends',
   student_ends_no_change: 'student_ends',
+  relief_limit: 'other',
 }
 
-/** A month picked with the phone's own month picker; empty clears it. */
+/**
+ * A month as two lists, month and year, drawn by the app: the browser's own
+ * month field doesn't exist in Safari on a Mac, where it turns into plain
+ * text that can't be typed into a month.
+ */
 export function MonthField({
   label,
   value,
   onChange,
+  years,
+  clearable = true,
 }: {
   label: string
   value: string | null
   onChange: (month: string | null) => void
+  /** The years offered; the value's own year is always among them. */
+  years: number[]
+  /** Offers "—" to leave it empty. */
+  clearable?: boolean
 }) {
+  const year = value ? Number(value.slice(0, 4)) : null
+  const month = value ? value.slice(5) : null
+  const yearList = year !== null && !years.includes(year) ? [...years, year].sort() : years
+  const set = (y: number | null, m: string | null) => {
+    if (y === null && m === null) return onChange(null)
+    // picking one half first fills the other with something sensible
+    const yy = y ?? yearList[0]
+    const mm = m ?? '01'
+    onChange(`${yy}-${mm}`)
+  }
   return (
-    <label className="grid gap-1">
+    <div className="grid gap-1">
       <span className="text-xs text-muted">{label}</span>
-      <input
-        type="month"
-        value={value ?? ''}
-        onChange={(e) => onChange(/^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : null)}
-        className="w-full rounded-xl bg-white/5 px-2.5 py-1.5 text-sm text-white ring-1 ring-white/10 [color-scheme:dark] focus:outline-none focus:ring-white/40"
-      />
-    </label>
+      <div className="grid grid-cols-[1.4fr_1fr] gap-1.5">
+        <Select value={month ?? ''} onChange={(v) => (v ? set(year, v) : clearable && onChange(null))}>
+          {clearable && <option value="">—</option>}
+          {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
+            <option key={m} value={m}>
+              {formatMonthName(`2000-${m}`)}
+            </option>
+          ))}
+        </Select>
+        <Select value={year === null ? '' : String(year)} onChange={(v) => (v ? set(Number(v), month) : clearable && onChange(null))}>
+          {clearable && <option value="">—</option>}
+          {yearList.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </Select>
+      </div>
+    </div>
   )
+}
+
+/** Years from `from` to `to`, inclusive. */
+export const yearRange = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i)
+
+/** "Jan–Jun 11,367 zł · Jul 10,034 zł · …": net pay through the year, by stretch. */
+function runs(pay: number[]): string {
+  const out: string[] = []
+  let start = 0
+  for (let i = 1; i <= pay.length; i++) {
+    if (i === pay.length || Math.round(pay[i]) !== Math.round(pay[start])) {
+      const from = formatMonthShort(`2000-${String(start + 1).padStart(2, '0')}`)
+      const to = formatMonthShort(`2000-${String(i).padStart(2, '0')}`)
+      out.push(`${i - 1 === start ? from : `${from}–${to}`} ${formatMoneyWhole(pay[start])}`)
+      start = i
+    }
+  }
+  return out.join(' · ')
 }
 
 interface Props {
@@ -93,14 +147,23 @@ export function PayCard({ draft, onChange, data }: Props) {
     })
   const removeStep = (i: number) =>
     onChange({ ...draft, income_steps: draft.income_steps.filter((_, j) => j !== i) })
-  const startStep = (step: Partial<IncomeStep>) =>
+  /** The person's pay is worked out from gross, so a change is best given in gross too. */
+  const grossOf = (person: Person) => {
+    const f = draft.people.find((p) => p.person === person)
+    return f && isCalculable(f.contract) && f.gross ? f.gross : null
+  }
+  const startStep = (step: Partial<IncomeStep>) => {
+    const person = step.person ?? data.people[0]
+    const gross = grossOf(person)
     setAdding({
-      person: step.person ?? data.people[0],
+      person,
       from: step.from ?? `${draft.year}-01`,
       net: step.net ?? 0,
+      gross,
       reason: step.reason ?? 'raise',
       note: null,
     })
+  }
 
   return (
     <section className="rounded-3xl bg-white/5 p-4 ring-1 ring-white/10">
@@ -127,18 +190,20 @@ export function PayCard({ draft, onChange, data }: Props) {
                   ? t('year.noPay')
                   : t('year.usualPay', { amount: formatMoneyWhole(base) })}
               </p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 <MonthField
                   label={t('year.turns26')}
+                  years={yearRange(draft.year - 2, draft.year + 6)}
                   value={facts.turns26}
                   onChange={(turns26) => setFacts(facts.person, { turns26 })}
                 />
                 <MonthField
                   label={t('year.studentUntil')}
+                  years={yearRange(draft.year - 2, draft.year + 6)}
                   value={facts.studentUntil}
                   onChange={(studentUntil) => setFacts(facts.person, { studentUntil })}
                 />
-                <label className="col-span-2 grid gap-1 sm:col-span-1">
+                <label className="grid gap-1">
                   <span className="text-xs text-muted">{t('year.contract')}</span>
                   <Select
                     value={facts.contract ?? ''}
@@ -155,6 +220,62 @@ export function PayCard({ draft, onChange, data }: Props) {
                   </Select>
                 </label>
               </div>
+              {isCalculable(facts.contract) ? (
+                <div className="mt-3 grid gap-2">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1">
+                      <span className="text-xs text-muted">{t('year.gross')}</span>
+                      <div className="w-36">
+                        <MoneyInput
+                          label={t('year.gross')}
+                          value={facts.gross ?? 0}
+                          onChange={(g) => setFacts(facts.person, { gross: g > 0 ? g : null })}
+                        />
+                      </div>
+                    </label>
+                    {base !== null && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFacts(facts.person, {
+                            gross: grossFromNet(base, currentMonthKey(), {
+                              contract: facts.contract as 'employment' | 'mandate',
+                              turns26: facts.turns26,
+                              studentUntil: facts.studentUntil,
+                              pit2: facts.pit2,
+                            }),
+                          })
+                        }
+                        className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white active:scale-[0.97]"
+                      >
+                        {t('year.grossFromNet', { amount: formatMoneyWhole(base) })}
+                      </button>
+                    )}
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={facts.pit2}
+                      onChange={(e) => setFacts(facts.person, { pit2: e.target.checked })}
+                      className="h-4 w-4 accent-[var(--accent,#3987e5)]"
+                    />
+                    {t('year.pit2')}
+                  </label>
+                  {facts.gross ? (
+                    <p className="text-xs text-slate-300">
+                      {t('year.netWorkedOut')}{' '}
+                      <span className="tabular-nums text-white">{runs(pay)}</span>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted">{t('year.grossHelp')}</p>
+                  )}
+                  {facts.gross && !facts.turns26 && (
+                    <p className="text-xs text-amber-200">{t('year.no26Warning')}</p>
+                  )}
+                </div>
+              ) : (
+                facts.contract && <p className="mt-3 text-xs text-muted">{t('year.grossNotForB2b')}</p>
+              )}
             </div>
           )
         })}
@@ -176,7 +297,9 @@ export function PayCard({ draft, onChange, data }: Props) {
                       name: personLabel(m.person),
                       month: formatMonthName(m.month),
                     })}
-                    {m.covered && ` ${t('year.milestoneCovered')}`}
+                    {m.before !== null && m.after !== null
+                      ? ` ${t('year.milestoneAuto', { before: formatMoneyWhole(m.before), after: formatMoneyWhole(m.after) })}`
+                      : m.covered && ` ${t('year.milestoneCovered')}`}
                   </span>
                 </p>
                 {open && (
@@ -217,10 +340,10 @@ export function PayCard({ draft, onChange, data }: Props) {
             >
               <span className="min-w-0 flex-1">
                 <span className="text-white">
-                  {t('year.stepLine', {
+                  {t(s.gross ? 'year.stepLineGross' : 'year.stepLine', {
                     name: personLabel(s.person),
                     month: formatMonth(s.from),
-                    amount: formatMoneyWhole(s.net),
+                    amount: formatMoneyWhole(s.gross ?? s.net),
                   })}
                 </span>
                 <span className="block text-xs text-muted">
@@ -247,7 +370,10 @@ export function PayCard({ draft, onChange, data }: Props) {
             {data.people.length > 1 && (
               <label className="col-span-2 grid gap-1">
                 <span className="text-xs text-muted">{t('year.who')}</span>
-                <Select value={adding.person} onChange={(person) => setAdding({ ...adding, person })}>
+                <Select
+                  value={adding.person}
+                  onChange={(person) => setAdding({ ...adding, person, gross: grossOf(person) })}
+                >
                   {data.people.map((p) => (
                     <option key={p} value={p}>
                       {personLabel(p)}
@@ -256,17 +382,37 @@ export function PayCard({ draft, onChange, data }: Props) {
                 </Select>
               </label>
             )}
+            <div className="col-span-2">
             <MonthField
               label={t('year.fromMonth')}
+              years={yearRange(draft.year - 1, draft.year)}
+              clearable={false}
               value={adding.from}
               onChange={(from) => from && setAdding({ ...adding, from })}
             />
-            <label className="grid gap-1">
-              <span className="text-xs text-muted">{t('year.netPay')}</span>
+            </div>
+            {grossOf(adding.person) !== null && (
+              <div className="col-span-2">
+                <Segments
+                  value={adding.gross != null ? 'gross' : 'net'}
+                  onChange={(v) =>
+                    setAdding({ ...adding, gross: v === 'gross' ? (grossOf(adding.person) ?? 0) : null })
+                  }
+                  options={[
+                    { value: 'gross', label: t('year.modeGross') },
+                    { value: 'net', label: t('year.modeNet') },
+                  ]}
+                />
+              </div>
+            )}
+            <label className="col-span-2 grid gap-1">
+              <span className="text-xs text-muted">
+                {adding.gross != null ? t('year.grossPay') : t('year.netPay')}
+              </span>
               <MoneyInput
-                label={t('year.netPay')}
-                value={adding.net}
-                onChange={(net) => setAdding({ ...adding, net })}
+                label={adding.gross != null ? t('year.grossPay') : t('year.netPay')}
+                value={adding.gross ?? adding.net}
+                onChange={(v) => setAdding(adding.gross != null ? { ...adding, gross: v } : { ...adding, net: v })}
               />
             </label>
             <label className="col-span-2 grid gap-1">
@@ -282,6 +428,7 @@ export function PayCard({ draft, onChange, data }: Props) {
                 ))}
               </Select>
             </label>
+            <p className="col-span-2 text-xs text-muted">{t('year.reasonHelp')}</p>
             <label className="col-span-2 grid gap-1">
               <span className="text-xs text-muted">{t('year.stepNote')}</span>
               <input
@@ -301,7 +448,7 @@ export function PayCard({ draft, onChange, data }: Props) {
             </button>
             <button
               type="button"
-              disabled={adding.net <= 0}
+              disabled={(adding.gross ?? adding.net) <= 0}
               onClick={() => {
                 onChange({ ...draft, income_steps: [...draft.income_steps, adding] })
                 setAdding(null)

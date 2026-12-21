@@ -152,7 +152,7 @@
     "context": "Year screen: a person's starting pay."
   },
   "noPay": {
-    "message": "Brak zapisanych wypłat: dodaj niżej zmianę z wynagrodzeniem netto od stycznia.",
+    "message": "Brak zapisanych wypłat: wpisz brutto niżej albo dodaj zmianę wynagrodzenia od stycznia.",
     "context": "Year screen: a person with no pay history."
   },
   "turns26": {
@@ -268,7 +268,7 @@
     "context": "Reason for a change in pay."
   },
   "payRules": {
-    "message": "Wynagrodzenie wpisuje się netto, tak jak wpływa na konto. Aplikacja wie tylko, kiedy się zmieni: ulga dla młodych obejmuje umowę o pracę i zlecenie do 26. urodzin i do 85 528 zł zarobionych w roku; student przed 26. rokiem życia na umowie zlecenie nie płaci ZUS. Kwoty sprawdź na pasku wypłaty.",
+    "message": "Netto liczy się z brutto, gdy je wpiszesz (umowa o pracę i zlecenie), a bez brutto przyjmujemy netto tak, jak je wpiszesz. To szacunek według zasad z 2026 roku (limit ZUS, próg 120 000 zł, ulga dla młodych do 85 528 zł i do 26. urodzin, student przed 26. rokiem życia na zleceniu bez ZUS); premie, koszty dojazdu, PPK i roczne rozliczenie nie są uwzględnione. Sprawdź z paskiem wypłaty.",
     "context": "Year screen: footnote of the pay card."
   },
   "remove": {
@@ -358,5 +358,61 @@
   "cardHelp": {
     "message": "Wynagrodzenia w roku, duże rachunki i miesiące, które się nie dopinają.",
     "context": "Budget tab: card leading to the year screen."
+  },
+  "gross": {
+    "message": "Brutto miesięcznie",
+    "context": "Year screen: a person's monthly gross pay field."
+  },
+  "grossFromNet": {
+    "message": "Wylicz z {amount} netto",
+    "context": "Year screen: button that works out gross from today's usual net pay."
+  },
+  "pit2": {
+    "message": "Złożony PIT-2 (300 zł mniej podatku miesięcznie)",
+    "context": "Year screen: checkbox."
+  },
+  "netWorkedOut": {
+    "message": "Netto policzone według polskich przepisów:",
+    "context": "Year screen: followed by net pay by stretch of months."
+  },
+  "grossHelp": {
+    "message": "Wpisz brutto z umowy albo paska, a aplikacja sama policzy netto na każdy miesiąc: ZUS, zdrowotną, PIT, ulgę dla młodych i jej limit, próg 120 000 zł.",
+    "context": "Year screen: help when gross isn't entered."
+  },
+  "no26Warning": {
+    "message": "Bez miesiąca 26. urodzin liczymy jak po 26 (z podatkiem). Masz mniej niż 26 lat? Wybierz miesiąc wyżej.",
+    "context": "Year screen: warning."
+  },
+  "grossNotForB2b": {
+    "message": "Na B2B albo innej umowie netto zależy od kosztów i formy opodatkowania firmy: zmiany wpisuj niżej jako netto.",
+    "context": "Year screen: hint for contracts the calculator doesn't handle."
+  },
+  "milestoneLimit": {
+    "message": "{name} w miesiącu {month} przekracza 85 528 zł zarobione w tym roku: powyżej limitu ulga dla młodych nie działa, więc wynagrodzenie jest opodatkowane jeszcze przed 26. urodzinami.",
+    "context": "Year screen: milestone; {month} is a month name."
+  },
+  "milestoneAuto": {
+    "message": "Netto zmienia się z {before} na {after}.",
+    "context": "Year screen: appended to a milestone when pay is worked out from gross."
+  },
+  "stepLineGross": {
+    "message": "{name}: {amount} brutto miesięcznie od: {month}",
+    "context": "Year screen: a change in gross pay; {month} is month and year."
+  },
+  "modeGross": {
+    "message": "Brutto",
+    "context": "Year screen: change in pay given as gross."
+  },
+  "modeNet": {
+    "message": "Netto",
+    "context": "Year screen: change in pay given as net."
+  },
+  "grossPay": {
+    "message": "Brutto miesięcznie",
+    "context": "Field label."
+  },
+  "reasonHelp": {
+    "message": "Powód to etykieta dla Ciebie. Tylko „Podwyżka” liczy się w karcie Podwyżka. Podane w brutto: netto policzy aplikacja; podane w netto: przyjmujemy tak, jak jest.",
+    "context": "Year screen: help under the reason field."
   }
 }

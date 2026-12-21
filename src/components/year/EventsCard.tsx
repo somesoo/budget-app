@@ -112,8 +112,10 @@ export function EventsCard({ year, events, categories, adjustments, onAdjustment
           <div className="grid grid-cols-2 gap-2">
             <MonthField
               label={t('year.month')}
+              years={[year]}
+              clearable={false}
               value={adding.month}
-              onChange={(month) => month?.startsWith(String(year)) && setAdding({ ...adding, month })}
+              onChange={(month) => month && setAdding({ ...adding, month })}
             />
             <label className="grid gap-1">
               <span className="text-xs text-muted">{t('year.amount')}</span>

@@ -12,26 +12,42 @@ from the history every time (`src/lib/yearPlan.ts`), never by the AI.
 
 ## Pay through the year
 
-Pay is entered **net**, as it lands on the account. Each person starts from
-their usual pay: the average of their latest three months with pay, one-offs
-left out. A *change in pay* sets a new net amount from a month on (a raise, a
-new job, pay after turning 26); the latest change before a month wins.
+Each person starts from their usual pay: the average of their latest three
+months with pay, one-offs left out. For each person, enter the month they
+turn 26, the month their student status ends, and the contract they're paid
+on (months are picked from two lists, month and year: Safari has no month
+picker).
 
-The app knows when Polish pay changes, so it can ask for the new amount at
-the right month. For each person, enter the month they turn 26, the month
-their student status ends, and the contract they're paid on:
+**Gross pay.** On a contract of employment or of mandate, enter the gross
+monthly pay, or press *Work out from … net* to find the gross that gives
+today's usual net. The app then works out the net pay of every month by
+Polish rules (`src/lib/plPay.ts`, 2026 rates): ZUS (pension 9.76%,
+disability 1.5% up to the yearly cap, sickness 2.45% on employment only),
+health 9%, costs of earning (250 zł a month on employment, 20% on mandate),
+PIT 12% and 32% above 120,000 zł, 300 zł less a month with PIT-2. It shows
+the result as runs ("Jan–Jun 6,400 zł · Jul–Sep 5,168 zł …"), and the
+months the net changes as heads-ups with the amounts before and after:
 
 - **Turning 26** ends the PIT relief for the young (*ulga dla młodych*):
-  from the month after the birthday, pay is taxed. This covers contracts of
-  employment and of mandate, not a business (B2B). The relief also stops
-  above 85,528 zł earned in the year, which the app can't check from net pay.
-- **The end of studies** matters on a **contract of mandate**: a student
-  under 26 pays no ZUS or health contribution, and from the month after the
-  status ends (or after turning 26, whichever is first) they start, and net
-  pay drops noticeably. On a contract of employment it changes nothing.
+  from the month after the birthday, pay is taxed (employment and mandate,
+  not B2B).
+- **The relief limit**: above 85,528 zł earned in the year, tax starts even
+  before 26.
+- **The end of studies** on a contract of mandate: a student under 26 pays
+  no ZUS or health contribution; from the month after the status ends (or
+  after turning 26) they start.
 
-Each such month shows as a heads-up with *Enter the new net pay*, until a
+Bonuses, travel costs, PPK, a second job and the yearly tax return are not
+counted: it is an estimate to check against a payslip.
+
+**Net only.** Without gross (and always on B2B) pay is taken as entered, and
+the same months show as heads-ups with *Enter the new net pay*, until a
 change for that person is entered within a month of it.
+
+A *change in pay* sets new pay from a month on (a raise, a new job), gross
+when the person has gross pay, or net; the latest change before a month
+wins. Its reason (*Raise*, *New job*, *Turned 26*, *Other*) is a label;
+only *Raise* counts in the raise card below.
 
 ## The raise
 

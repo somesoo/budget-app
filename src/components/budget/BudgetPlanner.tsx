@@ -42,6 +42,10 @@ import {
 } from '../../lib/planning'
 import { planChecks, planSuggestions, recurringCosts, type Suggestion } from '../../lib/suggestions'
 import { carryAllocations, defaultGoalAccount, sumAllocations } from '../../lib/allocations'
+import { personIds } from '../../lib/people'
+import { yearDraftOf } from '../../lib/yearPlan'
+import { useYearData } from '../../hooks/useYearData'
+import { useYearPlan } from '../../hooks/useYearPlan'
 import { loanLines } from '../../lib/loans'
 import type { PlanAllocation, PlanSuggestion } from '../../types'
 import { dateFormat, t } from '../../i18n'
@@ -84,6 +88,16 @@ export function BudgetPlanner({ month, onClose }: Props) {
   const remove = useDeleteBudget()
   const suggest = useSuggestPlan()
   const showAi = useFeature('ai')
+  // the year plan's forecast for this month, once a plan for its year is saved
+  const yearPlan = useYearPlan(Number(month.slice(0, 4)))
+  const savedYear = yearPlan.data?.plan ?? null
+  const yearDraft = useMemo(
+    () => yearDraftOf(Number(month.slice(0, 4)), savedYear, personIds()),
+    [month, savedYear],
+  )
+  const yearData = useYearData(yearDraft, month)
+  const yearMonth =
+    savedYear && !yearData.loading ? (yearData.forecast.months.find((m) => m.month === month) ?? null) : null
 
   const ready = plannerReady({
     categoriesLoaded: !categoriesLoading,
@@ -178,7 +192,7 @@ export function BudgetPlanner({ month, onClose }: Props) {
     setDraft(
       (d) =>
         d && {
-          ...draftFrom({ source, categories, baseline, previousPlan: previous.data ?? null }),
+          ...draftFrom({ source, categories, baseline, previousPlan: previous.data ?? null, yearMonth }),
           note: d.note,
           // the chips refill the limits; where the savings go stays as set
           savings: d.savings,
@@ -542,6 +556,9 @@ export function BudgetPlanner({ month, onClose }: Props) {
                     <FillChip onClick={() => fill('previous')}>
                       {t('planner.fillPrevious', { month: formatMonthName(prevMonth) })}
                     </FillChip>
+                  )}
+                  {yearMonth && (
+                    <FillChip onClick={() => fill('year')}>{t('planner.fillYear')}</FillChip>
                   )}
                   {baseline.months.length > 0 && (
                     <FillChip onClick={() => fill('typical')}>{t('planner.fillTypical')}</FillChip>

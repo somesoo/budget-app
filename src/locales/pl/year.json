@@ -1,0 +1,362 @@
+{
+  "title": {
+    "message": "Rok {year}",
+    "context": "Year screen title; {year} is e.g. 2027."
+  },
+  "previous": {
+    "message": "Poprzedni rok",
+    "context": "Year screen: button to the year before (screen readers)."
+  },
+  "next": {
+    "message": "Następny rok",
+    "context": "Year screen: button to the year after (screen readers)."
+  },
+  "feature": {
+    "message": "Plan roku",
+    "context": "Feature name inside errors.migration."
+  },
+  "loadFailed": {
+    "message": "Nie udało się wczytać roku: {error}",
+    "context": "Year screen: loading failed."
+  },
+  "unsaved": {
+    "message": "Plan roku ma niezapisane zmiany.",
+    "context": "Year screen: bar at the bottom while there are unsaved edits."
+  },
+  "discard": {
+    "message": "Cofnij",
+    "context": "Year screen: drops unsaved edits."
+  },
+  "save": {
+    "message": "Zapisz",
+    "context": "Year screen: saves the plan."
+  },
+  "notSaved": {
+    "message": "Nie zapisano: {error}",
+    "context": "Year screen: saving failed."
+  },
+  "noHistory": {
+    "message": "Nie ma jeszcze zapisanych wydatków, więc rok liczy się z planów miesięcy i tego, co tu wpiszesz. Z każdym zapisanym miesiącem będzie trafniej.",
+    "context": "Year screen: notice when there is no history."
+  },
+  "income": {
+    "message": "Dochód",
+    "context": "Year screen: net income (figure label, table column)."
+  },
+  "spending": {
+    "message": "Wydatki",
+    "context": "Year screen: spending (figure label, table column)."
+  },
+  "spendingHigh": {
+    "message": "do {amount} w droższym roku",
+    "context": "Year screen: under the yearly spending, the pessimistic estimate."
+  },
+  "savings": {
+    "message": "Oszczędności",
+    "context": "Year screen: put aside (figure label, table column)."
+  },
+  "leftover": {
+    "message": "Zostaje",
+    "context": "Year screen: income minus spending and savings, when positive."
+  },
+  "short": {
+    "message": "Brakuje",
+    "context": "Year screen: the same when negative."
+  },
+  "shortMonths": {
+    "message": "Te miesiące się nie dopinają: {months}. Przesuń oszczędności, zaplanuj mniej wydatków albo zostaw zapas z wcześniejszych miesięcy.",
+    "context": "Year screen: warning; {months} is a list of month names."
+  },
+  "chartTitle": {
+    "message": "Miesiąc po miesiącu",
+    "context": "Year screen: chart title."
+  },
+  "chartHeadline": {
+    "message": "Najdroższy będzie prawdopodobnie miesiąc {month}: około {amount}.",
+    "context": "Year screen: chart takeaway; {month} is a month name."
+  },
+  "chartNote": {
+    "message": "Słupki to spodziewane wydatki, przerywana linia to średni miesięczny dochód. W tabeli ✓ to miesiąc z własnym planem, • miesiąc, który już minął.",
+    "context": "Year screen: note under the chart."
+  },
+  "avgIncome": {
+    "message": "średni dochód",
+    "context": "Year screen: label of the chart's reference line."
+  },
+  "colMonth": {
+    "message": "Miesiąc",
+    "context": "Year screen table column."
+  },
+  "colLeft": {
+    "message": "Zostaje",
+    "context": "Year screen table column: the month's leftover."
+  },
+  "colRunning": {
+    "message": "Narastająco",
+    "context": "Year screen table column: leftovers added up through the year."
+  },
+  "raiseTitle": {
+    "message": "Podwyżka",
+    "context": "Year screen: card title."
+  },
+  "raiseExtra": {
+    "message": "Wpisane podwyżki dają w tym roku {amount} więcej. Ile z tego odkładacie?",
+    "context": "Year screen: raise card; {amount} is the extra pay over the year."
+  },
+  "raiseSplit": {
+    "message": "{save} na oszczędności, {spend} do wydania.",
+    "context": "Year screen: raise card, result of the split."
+  },
+  "raiseNone": {
+    "message": "W tym roku nie ma wpisanej podwyżki. Dodaj ją w sekcji Wynagrodzenia w roku jako zmianę z powodem Podwyżka.",
+    "context": "Year screen: raise card with no raise."
+  },
+  "raiseRule": {
+    "message": "Popularna zasada: odkładaj co najmniej połowę każdej podwyżki, zanim się do niej przyzwyczaisz. Wydatki rosnące z każdą podwyżką to główny powód, dla którego nie przybywa oszczędności.",
+    "context": "Year screen: raise card footnote."
+  },
+  "assumptions": {
+    "message": "Założenia",
+    "context": "Year screen: card title for inflation and the note."
+  },
+  "inflation": {
+    "message": "Inflacja, % rocznie",
+    "context": "Year screen: field label."
+  },
+  "inflationHelp": {
+    "message": "O tyle rosną codzienne wydatki od teraz; stałe rachunki zostają przy swoich kwotach.",
+    "context": "Year screen: help under the inflation field."
+  },
+  "note": {
+    "message": "Notatka",
+    "context": "Year screen: field label."
+  },
+  "notePlaceholder": {
+    "message": "Co będzie inne w tym roku?",
+    "context": "Year screen: note placeholder."
+  },
+  "payTitle": {
+    "message": "Wynagrodzenia w roku",
+    "context": "Year screen: pay card title."
+  },
+  "payTotal": {
+    "message": "Razem {amount} netto w roku.",
+    "context": "Year screen: pay card summary."
+  },
+  "personYear": {
+    "message": "{amount} rocznie",
+    "context": "Year screen: a person's pay over the year."
+  },
+  "usualPay": {
+    "message": "Zwykłe wynagrodzenie netto: {amount} miesięcznie (ostatnie trzy miesiące z wypłatą).",
+    "context": "Year screen: a person's starting pay."
+  },
+  "noPay": {
+    "message": "Brak zapisanych wypłat: dodaj niżej zmianę z wynagrodzeniem netto od stycznia.",
+    "context": "Year screen: a person with no pay history."
+  },
+  "turns26": {
+    "message": "Kończy 26 lat",
+    "context": "Year screen: month field."
+  },
+  "studentUntil": {
+    "message": "Status studenta do",
+    "context": "Year screen: month field."
+  },
+  "contract": {
+    "message": "Umowa",
+    "context": "Year screen: contract field label."
+  },
+  "contractUnknown": {
+    "message": "Nie podano",
+    "context": "Year screen: contract not chosen."
+  },
+  "contractEmployment": {
+    "message": "Umowa o pracę",
+    "context": "Contract kind."
+  },
+  "contractMandate": {
+    "message": "Umowa zlecenie",
+    "context": "Contract kind."
+  },
+  "contractB2b": {
+    "message": "Działalność (B2B)",
+    "context": "Contract kind."
+  },
+  "contractOther": {
+    "message": "Inna",
+    "context": "Contract kind."
+  },
+  "milestonePit": {
+    "message": "{name} kończy 26 lat: od miesiąca {month} wynagrodzenie jest opodatkowane (koniec ulgi dla młodych), więc netto spada.",
+    "context": "Year screen: expected change in pay; {month} is a month name."
+  },
+  "milestoneZus": {
+    "message": "{name}: od miesiąca {month} na umowie zlecenie dochodzą składki ZUS i zdrowotna (koniec statusu studenta albo 26 lat), więc netto wyraźnie spada.",
+    "context": "Year screen: expected change in pay."
+  },
+  "milestoneNoChange": {
+    "message": "{name} kończy studia: na umowie o pracę to nie zmienia wynagrodzenia (od miesiąca {month}).",
+    "context": "Year screen: information, no change needed."
+  },
+  "milestoneCovered": {
+    "message": "Nowe wynagrodzenie wpisane.",
+    "context": "Year screen: appended once a change was entered for the month."
+  },
+  "enterNewPay": {
+    "message": "Wpisz nowe netto",
+    "context": "Year screen: button on an expected change."
+  },
+  "stepsTitle": {
+    "message": "Zmiany wynagrodzenia",
+    "context": "Year screen: list title."
+  },
+  "stepsEmpty": {
+    "message": "Brak: rok zakłada dzisiejsze zwykłe wynagrodzenie.",
+    "context": "Year screen: empty list."
+  },
+  "stepLine": {
+    "message": "{name}: {amount} miesięcznie od: {month}",
+    "context": "Year screen: one change; {month} is month and year."
+  },
+  "newStep": {
+    "message": "Zmiana wynagrodzenia",
+    "context": "Year screen: button to add one."
+  },
+  "addStep": {
+    "message": "Dodaj",
+    "context": "Year screen: confirms a change in pay."
+  },
+  "who": {
+    "message": "Kto",
+    "context": "Field label."
+  },
+  "fromMonth": {
+    "message": "Od",
+    "context": "Field label: month a change starts."
+  },
+  "netPay": {
+    "message": "Netto miesięcznie",
+    "context": "Field label."
+  },
+  "reason": {
+    "message": "Powód",
+    "context": "Field label."
+  },
+  "stepNote": {
+    "message": "Notatka (opcjonalnie)",
+    "context": "Field label."
+  },
+  "reasonRaise": {
+    "message": "Podwyżka",
+    "context": "Reason for a change in pay."
+  },
+  "reasonTurns26": {
+    "message": "Skończone 26 lat",
+    "context": "Reason for a change in pay."
+  },
+  "reasonStudentEnds": {
+    "message": "Koniec studiów",
+    "context": "Reason for a change in pay."
+  },
+  "reasonNewJob": {
+    "message": "Nowa praca",
+    "context": "Reason for a change in pay."
+  },
+  "reasonOther": {
+    "message": "Inny",
+    "context": "Reason for a change in pay."
+  },
+  "payRules": {
+    "message": "Wynagrodzenie wpisuje się netto, tak jak wpływa na konto. Aplikacja wie tylko, kiedy się zmieni: ulga dla młodych obejmuje umowę o pracę i zlecenie do 26. urodzin i do 85 528 zł zarobionych w roku; student przed 26. rokiem życia na umowie zlecenie nie płaci ZUS. Kwoty sprawdź na pasku wypłaty.",
+    "context": "Year screen: footnote of the pay card."
+  },
+  "remove": {
+    "message": "Usuń",
+    "context": "Button (screen readers)."
+  },
+  "cancel": {
+    "message": "Anuluj",
+    "context": "Button."
+  },
+  "eventsTitle": {
+    "message": "Duże wydatki w roku",
+    "context": "Year screen: card title."
+  },
+  "eventsHelp": {
+    "message": "Rachunki, które nie przychodzą co miesiąc, roczne opłaty znalezione w zeszłorocznych wydatkach, terminy celów i jednorazowe zmiany, o których już wiesz.",
+    "context": "Year screen: card description."
+  },
+  "eventsEmpty": {
+    "message": "Na razie nic dużego w tym roku.",
+    "context": "Year screen: empty."
+  },
+  "eventBill": {
+    "message": "Stały rachunek",
+    "context": "Year screen: kind of entry."
+  },
+  "eventDetected": {
+    "message": "Zapłacone w tym miesiącu rok temu: dodaj w Stałych kosztach, żeby mieć pewność",
+    "context": "Year screen: kind of entry, found in history."
+  },
+  "eventGoal": {
+    "message": "Termin celu: płacone z oszczędności",
+    "context": "Year screen: kind of entry; goals are paid from savings, not the month."
+  },
+  "adjustment": {
+    "message": "Jednorazowa zmiana",
+    "context": "Year screen: an adjustment entered by hand."
+  },
+  "newAdjustment": {
+    "message": "Jednorazowa zmiana",
+    "context": "Year screen: button to add an adjustment."
+  },
+  "addAdjustment": {
+    "message": "Dodaj",
+    "context": "Year screen: confirms an adjustment."
+  },
+  "adjustMore": {
+    "message": "Więcej wydatków",
+    "context": "Year screen: adjustment direction."
+  },
+  "adjustLess": {
+    "message": "Mniej wydatków",
+    "context": "Year screen: adjustment direction."
+  },
+  "month": {
+    "message": "Miesiąc",
+    "context": "Field label."
+  },
+  "amount": {
+    "message": "Kwota",
+    "context": "Field label."
+  },
+  "category": {
+    "message": "Kategoria",
+    "context": "Field label."
+  },
+  "noCategory": {
+    "message": "Bez kategorii",
+    "context": "Option: adjustment not tied to a category."
+  },
+  "whatFor": {
+    "message": "Na co",
+    "context": "Field label."
+  },
+  "whatForPlaceholder": {
+    "message": "np. wesele, nowy czynsz",
+    "context": "Placeholder."
+  },
+  "eventsGoalsHint": {
+    "message": "Duży planowany zakup to cel oszczędnościowy z terminem: dodaj go w zakładce Oszczędności, a miesięczna kwota pojawi się tu jako oszczędności.",
+    "context": "Year screen: footnote of the events card."
+  },
+  "cardTitle": {
+    "message": "Zaplanuj rok",
+    "context": "Budget tab: card leading to the year screen."
+  },
+  "cardHelp": {
+    "message": "Wynagrodzenia w roku, duże rachunki i miesiące, które się nie dopinają.",
+    "context": "Budget tab: card leading to the year screen."
+  }
+}

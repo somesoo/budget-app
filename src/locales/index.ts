@@ -65,6 +65,7 @@ import en_tile from './en/tile.json'
 import en_tour from './en/tour.json'
 import en_welcome from './en/welcome.json'
 import en_widgets from './en/widgets.json'
+import en_year from './en/year.json'
 import pl_account from './pl/account.json'
 import pl_accountCard from './pl/accountCard.json'
 import pl_add from './pl/add.json'
@@ -130,6 +131,7 @@ import pl_tile from './pl/tile.json'
 import pl_tour from './pl/tour.json'
 import pl_welcome from './pl/welcome.json'
 import pl_widgets from './pl/widgets.json'
+import pl_year from './pl/year.json'
 
 const en = {
   account: en_account,
@@ -197,6 +199,7 @@ const en = {
   tour: en_tour,
   welcome: en_welcome,
   widgets: en_widgets,
+  year: en_year,
 }
 const pl = {
   account: pl_account,
@@ -264,6 +267,7 @@ const pl = {
   tour: pl_tour,
   welcome: pl_welcome,
   widgets: pl_widgets,
+  year: pl_year,
 }
 
 /** The English files, the source every key and its context comes from. */

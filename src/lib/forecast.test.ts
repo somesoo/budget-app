@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isAdviceRequest } from '../../api/advice'
 import type { Category, Expense, Goal, Income } from '../types'
-import { buildAdviceRequest, expectedIncome, monthForecast } from './forecast'
+import { buildAdviceRequest, expectedIncome, monthForecast, typicalPay } from './forecast'
 import { goalSummaries, accountSummaries } from './savings'
 import { projectSummary } from './projects'
 
@@ -180,5 +180,39 @@ describe('expectedIncome', () => {
   it('takes what came in once the pay is logged', () => {
     const paid = [...history, income(500, '2026-10-03', true), income(11_000, '2026-10-10')]
     expect(bubs(paid)).toMatchObject({ expected: 11_500, basis: 'logged' })
+  })
+})
+
+describe('typicalPay', () => {
+  const pay = (amount: number, date: string, person = 'a', one_off = false): Income => ({
+    id: `${person}-${date}-${amount}`,
+    amount,
+    person,
+    note: null,
+    income_date: date,
+    for_month: null,
+    one_off,
+    created_at: `${date}T08:00:00Z`,
+  })
+  const incomes = [
+    pay(4000, '2026-01-10'),
+    pay(4000, '2026-02-10'),
+    pay(5000, '2026-03-10'),
+    pay(5000, '2026-04-10'),
+    pay(900, '2026-04-20', 'a', true),
+    pay(2000, '2026-04-10', 'b'),
+  ]
+
+  it('averages the months with pay before the month, one-offs and other people left out', () => {
+    expect(typicalPay(incomes, 'a', '2026-05')).toBe(4500)
+    expect(typicalPay(incomes, 'a', '2026-03')).toBe(4000)
+  })
+
+  it('with `over`, only the latest months, so a raise shows', () => {
+    expect(typicalPay(incomes, 'a', '2026-05', 2)).toBe(5000)
+  })
+
+  it('is null with nothing logged', () => {
+    expect(typicalPay(incomes, 'c', '2026-05')).toBeNull()
   })
 })

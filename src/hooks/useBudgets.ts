@@ -13,6 +13,8 @@ import type { PlanRequest } from '../lib/planning'
 import { getLanguage, t } from '../i18n'
 
 export const budgetKey = (month: MonthKey) => ['budgets', month] as const
+/** Every range query (useBudgetsBetween) starts with this. */
+export const budgetRangeKey = ['budgets', 'range'] as const
 
 function normalizeAllocations(raw: unknown): PlanAllocation[] {
   if (!Array.isArray(raw)) return []
@@ -97,6 +99,30 @@ export function useBudget(month: MonthKey) {
   })
 }
 
+/**
+ * Every plan from `from` to `to` (months, inclusive), oldest first: the year
+ * plan reads a whole year's at once rather than twelve single-month queries.
+ * Invalidated with the single-month ones, since both keys start with 'budgets'.
+ */
+export function useBudgetsBetween(from: MonthKey, to: MonthKey) {
+  return useQuery({
+    queryKey: [...budgetRangeKey, from, to] as const,
+    queryFn: async (): Promise<BudgetPlan[]> => {
+      const { data, error } = await supabase
+        .from('budgets')
+        .select('*')
+        .gte('month', from)
+        .lte('month', to)
+        .order('month')
+      if (error) {
+        console.warn('Budget plans unavailable:', error.message)
+        return []
+      }
+      return (data ?? []).map(normalize)
+    },
+  })
+}
+
 export function useSaveBudget() {
   const qc = useQueryClient()
   return useMutation({
@@ -138,6 +164,7 @@ export function useSaveBudget() {
     },
     onSettled: (_data, _err, plan) => {
       void qc.invalidateQueries({ queryKey: budgetKey(plan.month) })
+      void qc.invalidateQueries({ queryKey: budgetRangeKey })
     },
   })
 }
@@ -151,6 +178,7 @@ export function useDeleteBudget() {
     },
     onSettled: (_data, _err, month) => {
       void qc.invalidateQueries({ queryKey: budgetKey(month) })
+      void qc.invalidateQueries({ queryKey: budgetRangeKey })
     },
   })
 }

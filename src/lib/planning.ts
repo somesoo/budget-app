@@ -132,6 +132,18 @@ export function planBaseline(args: {
   }
 }
 
+/**
+ * A category's spending in the most recent month of the history that falls
+ * in the same calendar month as `target` (any March for a March), or null
+ * when the history has none. For months further ahead than a year, where
+ * `sameMonthLastYear` can't reach.
+ */
+export function sameCalendarMonth(months: MonthKey[], history: number[], target: MonthKey): number | null {
+  const mm = target.slice(5)
+  for (let i = months.length - 1; i >= 0; i--) if (months[i].slice(5) === mm) return history[i] ?? null
+  return null
+}
+
 /** Plans are made in round numbers — up to the next 10 zł. */
 export function roundUpPlan(amount: number): number {
   return Math.ceil(amount / 10) * 10
@@ -153,7 +165,7 @@ export interface PlanDraft {
   note: string
 }
 
-export type FillSource = 'defaults' | 'typical' | 'previous'
+export type FillSource = 'defaults' | 'typical' | 'previous' | 'year'
 
 /** A starting point for the planner: the month's own plan if it has one, else `source`. */
 export function draftFrom(args: {
@@ -174,6 +186,8 @@ export function draftFrom(args: {
    * pays them instead of whatever last month's plan paid back.
    */
   instalments?: PlanAllocation[]
+  /** The year plan's forecast for the month (lib/yearPlan), for source 'year'. */
+  yearMonth?: { byCategory: Record<string, number>; income: number } | null
 }): PlanDraft {
   const {
     source,
@@ -184,6 +198,7 @@ export function draftFrom(args: {
     keepAllocation = () => true,
     keepExisting = () => true,
     instalments = [],
+    yearMonth = null,
   } = args
   if (existing) {
     return {
@@ -212,6 +227,9 @@ export function draftFrom(args: {
       if (source === 'previous' && previousPlan && c.id in previousPlan.limits) {
         return [c.id, previousPlan.limits[c.id]]
       }
+      if (source === 'year' && yearMonth && c.id in yearMonth.byCategory) {
+        return [c.id, roundUpPlan(yearMonth.byCategory[c.id])]
+      }
       if (source === 'typical') {
         const t = typicalById.get(c.id)
         if (t !== null && t !== undefined) return [c.id, roundUpPlan(t)]
@@ -221,9 +239,11 @@ export function draftFrom(args: {
   )
   return {
     income:
-      source === 'previous' && previousPlan
-        ? previousPlan.income
-        : roundMoney(baseline.typicalIncome ?? previousPlan?.income ?? 0),
+      source === 'year' && yearMonth
+        ? roundMoney(yearMonth.income)
+        : source === 'previous' && previousPlan
+          ? previousPlan.income
+          : roundMoney(baseline.typicalIncome ?? previousPlan?.income ?? 0),
     // what went to a goal that has since closed goes back to "other savings";
     // last month's instalments make way for this month's
     savings: roundMoney(

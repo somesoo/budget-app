@@ -325,3 +325,58 @@ export interface RecurringCost {
   auto_log: boolean
   created_at: string
 }
+
+/** The kind of contract a person is paid on; it decides what turning 26 or finishing studies changes. */
+export type ContractKind = 'employment' | 'mandate' | 'b2b' | 'other'
+
+/**
+ * What the year plan needs to know about a person to see changes in pay
+ * coming (migration 0024). Months are YYYY-MM; null when not known or not
+ * relevant.
+ */
+export interface YearPersonFacts {
+  person: Person
+  /** The month of their 26th birthday: the PIT relief for the young ends. */
+  turns26: string | null
+  /** The month their student status ends (the diploma exam, or leaving). */
+  studentUntil: string | null
+  contract: ContractKind | null
+}
+
+export type IncomeStepReason = 'raise' | 'turns_26' | 'student_ends' | 'new_job' | 'other'
+
+/** From `from` on, `person` brings in `net` a month, until a later step. */
+export interface IncomeStep {
+  person: Person
+  /** YYYY-MM. */
+  from: string
+  /** Net pay a month, as it lands on the account. */
+  net: number
+  reason: IncomeStepReason
+  note: string | null
+}
+
+/** A one-off change to a month that history can't foresee. */
+export interface YearAdjustment {
+  /** YYYY-MM. */
+  month: string
+  /** Null: not tied to a category. */
+  category_id: string | null
+  /** Positive: more spending than usual; negative: less. */
+  amount: number
+  note: string | null
+}
+
+/** A calendar year's plan (migration 0024); the numbers themselves are worked out in lib/yearPlan. */
+export interface YearPlan {
+  year: number
+  /** Expected rise in prices over the year, in percent. */
+  inflation: number
+  /** Of a raise's extra pay, the percent planned to be saved. */
+  raise_save_share: number
+  people: YearPersonFacts[]
+  income_steps: IncomeStep[]
+  adjustments: YearAdjustment[]
+  note: string | null
+  updated_at: string
+}

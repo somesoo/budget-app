@@ -16,6 +16,8 @@
   categories, allowances
 - [Budget](budget.md): a plan per month, *From the paycheck*, last month's
   leftover, how healthy it is, subscriptions and regular bills
+- [The year](year.md): pay through the year (raises, turning 26, the end
+  of studies), the year month by month, big bills, where it comes up short
 - [Savings](savings.md): accounts and goals, debts and the way out of them,
   net worth, IKE/IKZE/PPK
 - [Insights](insights.md): the forecast, financial independence, the charts

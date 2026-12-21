@@ -98,6 +98,7 @@ export function featureOfPlace(place: {
   if (place.id === 'ai') return 'ai'
   const byRoute: Record<string, FeatureId> = {
     '/budget': 'budget',
+    '/year': 'budget',
     '/savings': 'savings',
     '/insights': 'insights',
     '/ask': 'ai',

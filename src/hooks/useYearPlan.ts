@@ -69,6 +69,7 @@ function normalize(row: Record<string, unknown>): YearPlan {
     people: normalizePeople(row.people),
     income_steps: normalizeSteps(row.income_steps),
     adjustments: normalizeAdjustments(row.adjustments),
+    dismissed: Array.isArray(row.dismissed) ? row.dismissed.filter((x): x is string => typeof x === 'string') : [],
     note: text(row.note),
     updated_at: String(row.updated_at),
   }

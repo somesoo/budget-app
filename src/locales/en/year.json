@@ -283,25 +283,9 @@
     "message": "Big expenses of the year",
     "context": "Year screen: card title."
   },
-  "eventsHelp": {
-    "message": "Bills that don't come every month, bigger payments found in last year's spending (from 500 zł and 5% of a usual month; small one-off purchases are left out), goals' dates and one-off changes you already know of.",
-    "context": "Year screen: card description."
-  },
-  "eventsEmpty": {
-    "message": "Nothing big in this year yet.",
-    "context": "Year screen: empty."
-  },
   "eventBill": {
     "message": "Regular bill",
     "context": "Year screen: kind of entry."
-  },
-  "eventDetected": {
-    "message": "Paid in this month last year: add it under Regular costs to be sure",
-    "context": "Year screen: kind of entry, found in history."
-  },
-  "eventGoal": {
-    "message": "Goal’s date: paid from savings",
-    "context": "Year screen: kind of entry; goals are paid from savings, not the month."
   },
   "adjustment": {
     "message": "One-off change",
@@ -423,12 +407,48 @@
     "message": "No change",
     "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
   },
-  "eventsBiggest": {
-    "message": "Biggest first",
-    "context": "Toggle on the \"big expenses of the year\" card: one list, the largest amounts first."
+  "sureSummary": {
+    "message": "Sure bigger expenses to the end of the year: {total}. To have each ready in time, put aside about {perMonth} a month from now (say, in a bills fund).",
+    "context": "Big expenses card: total of sure (regular rarer bills + entered one-offs) expenses left this year, and the monthly amount to put aside so each is ready in time."
   },
-  "eventsByMonth": {
-    "message": "By month",
-    "context": "Toggle on the \"big expenses of the year\" card: grouped under each month."
+  "sureEmpty": {
+    "message": "No sure bigger expenses. Add the rarer bills (insurance, a car check, a yearly plan) under Regular costs, or enter below what you know is coming.",
+    "context": "Big expenses card when nothing sure is coming: how to add some."
+  },
+  "questionsTitle": {
+    "message": "To check: big payments from a year ago",
+    "context": "Big expenses card, section of payments found in last year history that may or may not repeat."
+  },
+  "questionsHelp": {
+    "message": "Not counted in the forecast until you answer. “Every year” adds a regular cost, “Only in {year}” enters a one-off change in that month, “One-off” hides it.",
+    "context": "Explains the three answer buttons; {year} is the planned year."
+  },
+  "questionLine": {
+    "message": "Paid: {month}. Will it come again?",
+    "context": "Under a payment from last year: {month} is the month and year it was paid."
+  },
+  "answerYearly": {
+    "message": "Every year",
+    "context": "Answer button: it repeats every year (adds a yearly regular cost)."
+  },
+  "answerThisYear": {
+    "message": "Only in {year}",
+    "context": "Answer button: it happens again only in the planned year {year} (adds a one-off change)."
+  },
+  "answerOneOff": {
+    "message": "One-off",
+    "context": "Answer button: it was a one-off and won't repeat (hides it)."
+  },
+  "lessTitle": {
+    "message": "Spending less than usual",
+    "context": "Big expenses card section: entered one-off changes that lower spending."
+  },
+  "goalsTitle": {
+    "message": "Goals due this year",
+    "context": "Big expenses card section: savings goals with a target date in the year."
+  },
+  "goalsHelp": {
+    "message": "Not budget spending: goals are saved for under Savings, and their monthly amount is in the savings column.",
+    "context": "Explains that goals are savings, not budget spending."
   }
 }

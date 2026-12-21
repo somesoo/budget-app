@@ -283,25 +283,9 @@
     "message": "Duże wydatki w roku",
     "context": "Year screen: card title."
   },
-  "eventsHelp": {
-    "message": "Rachunki, które nie przychodzą co miesiąc, większe opłaty znalezione w zeszłorocznych wydatkach (od 500 zł i od 5% zwykłego miesiąca; drobne jednorazowe zakupy pomijamy), terminy celów i jednorazowe zmiany, o których już wiesz.",
-    "context": "Year screen: card description."
-  },
-  "eventsEmpty": {
-    "message": "Na razie nic dużego w tym roku.",
-    "context": "Year screen: empty."
-  },
   "eventBill": {
     "message": "Stały rachunek",
     "context": "Year screen: kind of entry."
-  },
-  "eventDetected": {
-    "message": "Zapłacone w tym miesiącu rok temu: dodaj w Stałych kosztach, żeby mieć pewność",
-    "context": "Year screen: kind of entry, found in history."
-  },
-  "eventGoal": {
-    "message": "Termin celu: płacone z oszczędności",
-    "context": "Year screen: kind of entry; goals are paid from savings, not the month."
   },
   "adjustment": {
     "message": "Jednorazowa zmiana",
@@ -423,12 +407,48 @@
     "message": "Bez zmian",
     "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
   },
-  "eventsBiggest": {
-    "message": "Od największych",
-    "context": "Toggle on the \"big expenses of the year\" card: one list, the largest amounts first."
+  "sureSummary": {
+    "message": "Pewne większe wydatki do końca roku: {total}. Żeby każdy był gotowy na czas, odkładaj od teraz około {perMonth} miesięcznie (np. w funduszu na rachunki).",
+    "context": "Big expenses card: total of sure (regular rarer bills + entered one-offs) expenses left this year, and the monthly amount to put aside so each is ready in time."
   },
-  "eventsByMonth": {
-    "message": "Po miesiącach",
-    "context": "Toggle on the \"big expenses of the year\" card: grouped under each month."
+  "sureEmpty": {
+    "message": "Brak pewnych większych wydatków. Dodaj rzadsze rachunki (ubezpieczenie, przegląd, abonament roczny) w Stałych kosztach albo wpisz niżej, co wiesz, że Cię czeka.",
+    "context": "Big expenses card when nothing sure is coming: how to add some."
+  },
+  "questionsTitle": {
+    "message": "Do sprawdzenia: duże płatności sprzed roku",
+    "context": "Big expenses card, section of payments found in last year history that may or may not repeat."
+  },
+  "questionsHelp": {
+    "message": "Nie są wliczone w prognozę, dopóki nie odpowiesz. „Co roku” dodaje stały koszt, „Tylko w {year}” wpisuje jednorazową zmianę w tym miesiącu, „Jednorazowe” chowa pozycję.",
+    "context": "Explains the three answer buttons; {year} is the planned year."
+  },
+  "questionLine": {
+    "message": "Zapłacone: {month}. Powtórzy się?",
+    "context": "Under a payment from last year: {month} is the month and year it was paid."
+  },
+  "answerYearly": {
+    "message": "Co roku",
+    "context": "Answer button: it repeats every year (adds a yearly regular cost)."
+  },
+  "answerThisYear": {
+    "message": "Tylko w {year}",
+    "context": "Answer button: it happens again only in the planned year {year} (adds a one-off change)."
+  },
+  "answerOneOff": {
+    "message": "Jednorazowe",
+    "context": "Answer button: it was a one-off and won't repeat (hides it)."
+  },
+  "lessTitle": {
+    "message": "Mniejsze wydatki niż zwykle",
+    "context": "Big expenses card section: entered one-off changes that lower spending."
+  },
+  "goalsTitle": {
+    "message": "Cele z terminem w tym roku",
+    "context": "Big expenses card section: savings goals with a target date in the year."
+  },
+  "goalsHelp": {
+    "message": "To nie wydatki z budżetu: na cele odkładasz w Oszczędnościach, a miesięczna kwota jest w kolumnie oszczędności.",
+    "context": "Explains that goals are savings, not budget spending."
   }
 }

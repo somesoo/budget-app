@@ -389,6 +389,8 @@ export interface YearPlan {
   people: YearPersonFacts[]
   income_steps: IncomeStep[]
   adjustments: YearAdjustment[]
+  /** Payments from last year answered "a one-off, it won't come again" (migration 0025). */
+  dismissed: string[]
   note: string | null
   updated_at: string
 }

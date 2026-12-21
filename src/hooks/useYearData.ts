@@ -120,6 +120,7 @@ export function useYearData(
       raiseSaveShare: plan.raise_save_share,
       goals: savings.goals,
       adjustments: plan.adjustments,
+      dismissed: plan.dismissed,
       inflation: plan.inflation,
       actuals,
     })

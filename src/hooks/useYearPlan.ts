@@ -30,6 +30,8 @@ function normalizePeople(raw: unknown): YearPersonFacts[] {
             turns26: month(r.turns26),
             studentUntil: month(r.studentUntil),
             contract: CONTRACTS.includes(r.contract as ContractKind) ? (r.contract as ContractKind) : null,
+            gross: Number(r.gross) > 0 ? Number(r.gross) : null,
+            pit2: r.pit2 !== false,
           },
         ]
       : [],
@@ -40,9 +42,10 @@ function normalizeSteps(raw: unknown): IncomeStep[] {
   return rows(raw).flatMap((r) => {
     const from = month(r.from)
     const net = Number(r.net)
+    const gross = Number(r.gross) > 0 ? Number(r.gross) : null
     if (typeof r.person !== 'string' || !from || !Number.isFinite(net) || net < 0) return []
     const reason = REASONS.includes(r.reason as IncomeStepReason) ? (r.reason as IncomeStepReason) : 'other'
-    return [{ person: r.person, from, net, reason, note: text(r.note) }]
+    return [{ person: r.person, from, net, gross, reason, note: text(r.note) }]
   })
 }
 

@@ -341,6 +341,14 @@ export interface YearPersonFacts {
   /** The month their student status ends (the diploma exam, or leaving). */
   studentUntil: string | null
   contract: ContractKind | null
+  /**
+   * Monthly gross pay. Set (on a contract of employment or mandate), the
+   * year's net pay is worked out from it under Polish rules (lib/plPay)
+   * instead of taken as entered. Null: net pay as entered.
+   */
+  gross: number | null
+  /** PIT-2 filed with the employer: the tax-reducing 300 zł a month. */
+  pit2: boolean
 }
 
 export type IncomeStepReason = 'raise' | 'turns_26' | 'student_ends' | 'new_job' | 'other'
@@ -350,8 +358,10 @@ export interface IncomeStep {
   person: Person
   /** YYYY-MM. */
   from: string
-  /** Net pay a month, as it lands on the account. */
+  /** Net pay a month, as it lands on the account; ignored when `gross` is set. */
   net: number
+  /** A new gross instead: net is then worked out from it (lib/plPay). */
+  gross?: number | null
   reason: IncomeStepReason
   note: string | null
 }

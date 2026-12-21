@@ -98,12 +98,13 @@ export function useYearData(
 
   const computed = useMemo(() => {
     const { baseline, historyExpenses, people, basePay, actuals } = loaded
-    const income = yearIncome({ year, people, basePay, steps: plan.income_steps })
+    const income = yearIncome({ year, people, basePay, steps: plan.income_steps, facts: plan.people })
     const raise = raiseEffect({
       year,
       people,
       basePay,
       steps: plan.income_steps,
+      facts: plan.people,
       saveShare: plan.raise_save_share,
     })
     const forecast = yearForecast({
@@ -122,7 +123,7 @@ export function useYearData(
       inflation: plan.inflation,
       actuals,
     })
-    const milestones = payMilestones(year, plan.people, plan.income_steps)
+    const milestones = payMilestones(year, plan.people, plan.income_steps, income)
     return { income, raise, forecast, milestones }
   }, [loaded, plan, year, now, categories, recurring.data, plans.data, savings.goals, without])
 

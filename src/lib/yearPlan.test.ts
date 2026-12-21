@@ -100,6 +100,8 @@ describe('payMilestones', () => {
     turns26: null,
     studentUntil: null,
     contract: null,
+    gross: null,
+    pit2: true,
     ...f,
   })
 
@@ -328,5 +330,52 @@ describe('yearForecast: bills found in history', () => {
     const f = yearForecast({ ...base, baseline: baseline(), historyExpenses })
     expect(f.events.map((e) => [e.month, e.name])).toEqual([['2027-05', 'Festival tickets']])
     expect(f.months[4].byCategory.food).toBe(1900)
+  })
+})
+
+describe('pay worked out from gross', () => {
+  const bubs: YearPersonFacts = {
+    person: 'b',
+    turns26: '2027-09',
+    studentUntil: '2027-06',
+    contract: 'mandate',
+    gross: 11_367,
+    pit2: true,
+  }
+
+  it('changes on its own as the year goes, and says when', () => {
+    const income = yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps: [], facts: [bubs] })
+    const pay = income.byPerson.b
+    expect(pay[0]).toBe(11_367)
+    expect(pay[6]).toBeLessThan(pay[5]) // July: ZUS
+    expect(pay[7]).toBeLessThan(pay[6]) // August: past the relief's limit
+    const m = payMilestones(2027, [bubs], [], income)
+    expect(m.map((x) => [x.kind, x.month, x.covered, x.needsStep])).toEqual([
+      ['zus_starts', '2027-07', true, false],
+      ['relief_limit', '2027-08', true, false],
+      ['pit_relief_ends', '2027-10', true, false],
+    ])
+    expect(m[0]).toMatchObject({ before: 11_367, after: pay[6] })
+  })
+
+  it('a raise in gross is worked out too, and a net step still sets net outright', () => {
+    const steps: IncomeStep[] = [
+      { person: 'b', from: '2027-03', net: 0, gross: 13_000, reason: 'raise', note: null },
+      { person: 'b', from: '2027-11', net: 7000, reason: 'other', note: null },
+    ]
+    const income = yearIncome({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps, facts: [bubs] })
+    expect(income.byPerson.b[2]).toBe(13_000)
+    expect(income.byPerson.b[10]).toBe(7000)
+    expect(income.computed.b?.[10]).toBeNull()
+    const r = raiseEffect({ year: 2027, people: ['b'], basePay: { b: 11_367 }, steps, facts: [bubs], saveShare: 50 })
+    expect(r.perMonth[2]).toBe(13_000 - 11_367)
+    expect(r.perMonth[10]).toBe(0)
+  })
+
+  it('without a gross, or on B2B, pay stays as entered', () => {
+    const b2b = { ...bubs, contract: 'b2b' as const }
+    const income = yearIncome({ year: 2027, people: ['b'], basePay: { b: 9000 }, steps: [], facts: [b2b] })
+    expect(income.byPerson.b.every((x) => x === 9000)).toBe(true)
+    expect(income.computed.b).toBeNull()
   })
 })

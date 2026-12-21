@@ -152,7 +152,7 @@
     "context": "Year screen: a person's starting pay."
   },
   "noPay": {
-    "message": "No pay logged yet: add a change below with the net pay from January.",
+    "message": "No pay logged yet: enter the gross below, or add a change in pay from January.",
     "context": "Year screen: a person with no pay history."
   },
   "turns26": {
@@ -268,7 +268,7 @@
     "context": "Reason for a change in pay."
   },
   "payRules": {
-    "message": "Pay is entered net, as it lands on the account. The app only knows when it changes: the PIT relief for the young covers contracts of employment and of mandate until the 26th birthday and up to 85,528 zł earned in the year; a student under 26 on a contract of mandate pays no ZUS. Check the amounts on your payslip.",
+    "message": "Pay is worked out from gross when it's entered (contracts of employment and of mandate), otherwise taken net as entered. It's an estimate under the 2026 rules (ZUS cap, 120,000 zł threshold, the relief for the young up to 85,528 zł and the 26th birthday, a student under 26 on a contract of mandate without ZUS); bonuses, commuting costs, PPK and the yearly return aren't included. Check against your payslip.",
     "context": "Year screen: footnote of the pay card."
   },
   "remove": {
@@ -358,5 +358,61 @@
   "cardHelp": {
     "message": "Pay through the year, the big bills, and the months that come up short.",
     "context": "Budget tab: card leading to the year screen."
+  },
+  "gross": {
+    "message": "Gross a month",
+    "context": "Year screen: a person's monthly gross pay field."
+  },
+  "grossFromNet": {
+    "message": "Work out from {amount} net",
+    "context": "Year screen: button that works out gross from today's usual net pay."
+  },
+  "pit2": {
+    "message": "PIT-2 filed (300 zł less tax a month)",
+    "context": "Year screen: checkbox."
+  },
+  "netWorkedOut": {
+    "message": "Net worked out from Polish rules:",
+    "context": "Year screen: followed by net pay by stretch of months."
+  },
+  "grossHelp": {
+    "message": "Enter the gross from the contract or payslip, and the app works out net pay for every month: ZUS, health, PIT, the relief for the young and its limit, the 120,000 zł threshold.",
+    "context": "Year screen: help when gross isn't entered."
+  },
+  "no26Warning": {
+    "message": "No 26th-birthday month: worked out as if already 26 (taxed). Under 26? Pick the month above.",
+    "context": "Year screen: warning."
+  },
+  "grossNotForB2b": {
+    "message": "On B2B or another contract, net depends on the business's costs and taxes: enter changes in net pay below.",
+    "context": "Year screen: hint for contracts the calculator doesn't handle."
+  },
+  "milestoneLimit": {
+    "message": "{name} passes 85,528 zł earned this year in {month}: above it the relief for the young doesn’t cover pay, so it’s taxed even before 26.",
+    "context": "Year screen: milestone; {month} is a month name."
+  },
+  "milestoneAuto": {
+    "message": "Net goes from {before} to {after}.",
+    "context": "Year screen: appended to a milestone when pay is worked out from gross."
+  },
+  "stepLineGross": {
+    "message": "{name}: {amount} gross a month from {month}",
+    "context": "Year screen: a change in gross pay; {month} is month and year."
+  },
+  "modeGross": {
+    "message": "Gross",
+    "context": "Year screen: change in pay given as gross."
+  },
+  "modeNet": {
+    "message": "Net",
+    "context": "Year screen: change in pay given as net."
+  },
+  "grossPay": {
+    "message": "Gross a month",
+    "context": "Field label."
+  },
+  "reasonHelp": {
+    "message": "The reason is a label for you. Only “Raise” counts in the raise card. Given in gross, the app works out the net; given in net, it’s used as it is.",
+    "context": "Year screen: help under the reason field."
   }
 }

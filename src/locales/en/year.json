@@ -284,7 +284,7 @@
     "context": "Year screen: card title."
   },
   "eventsHelp": {
-    "message": "Bills that don’t come every month, the yearly ones found in last year’s spending, your goals’ dates, and one-off changes you know of.",
+    "message": "Bills that don't come every month, bigger payments found in last year's spending (from 500 zł and 5% of a usual month; small one-off purchases are left out), goals' dates and one-off changes you already know of.",
     "context": "Year screen: card description."
   },
   "eventsEmpty": {
@@ -414,5 +414,21 @@
   "reasonHelp": {
     "message": "The reason is a label for you. Only “Raise” counts in the raise card. Given in gross, the app works out the net; given in net, it’s used as it is.",
     "context": "Year screen: help under the reason field."
+  },
+  "stepContract": {
+    "message": "Contract from this month",
+    "context": "Select in the change-in-pay form: the contract the person is paid on from the change month on (e.g. a move from a contract of mandate to employment)."
+  },
+  "stepContractSame": {
+    "message": "No change",
+    "context": "Option of the contract select in the change-in-pay form: the contract stays as it is."
+  },
+  "eventsBiggest": {
+    "message": "Biggest first",
+    "context": "Toggle on the \"big expenses of the year\" card: one list, the largest amounts first."
+  },
+  "eventsByMonth": {
+    "message": "By month",
+    "context": "Toggle on the \"big expenses of the year\" card: grouped under each month."
   }
 }

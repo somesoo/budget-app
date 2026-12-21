@@ -46,8 +46,11 @@ change for that person is entered within a month of it.
 
 A *change in pay* sets new pay from a month on (a raise, a new job), gross
 when the person has gross pay, or net; the latest change before a month
-wins. Its reason (*Raise*, *New job*, *Turned 26*, *Other*) is a label;
-only *Raise* counts in the raise card below.
+wins. A change can also move the person to another contract from that
+month (say, from mandate to employment): the gross is then worked out under
+the new one, with the year's limits carried on; a move to B2B takes net pay.
+Its reason (*Raise*, *New job*, *Turned 26*, *Other*) is a label; only
+*Raise* counts in the raise card below.
 
 ## The raise
 
@@ -69,8 +72,12 @@ For every monthly category, the forecast is the larger of:
 The bills are the regular costs paid less often than monthly (monthly ones
 are already in the usual month), and **yearly bills found in history**:
 something with a note paid once, in that calendar month a year ago, that
-isn't a regular cost. Those are marked so you can add them under Regular
-costs to be sure.
+isn't a regular cost, and only from 500 zł and 5% of a usual month's
+spending, so small one-off purchases (shoes, a gift) stay out. Those are
+marked so you can add them under Regular costs to be sure.
+
+*Big expenses of the year* lists them biggest first, or by month; monthly
+bills without a category count in the months' spending but aren't listed.
 
 A month with **its own plan** uses the plan's limits, income and savings.
 A **past month** is what was logged. *Savings* for the rest is what dated

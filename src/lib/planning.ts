@@ -132,6 +132,18 @@ export function planBaseline(args: {
   }
 }
 
+/**
+ * A category's spending in the most recent month of the history that falls
+ * in the same calendar month as `target` (any March for a March), or null
+ * when the history has none. For months further ahead than a year, where
+ * `sameMonthLastYear` can't reach.
+ */
+export function sameCalendarMonth(months: MonthKey[], history: number[], target: MonthKey): number | null {
+  const mm = target.slice(5)
+  for (let i = months.length - 1; i >= 0; i--) if (months[i].slice(5) === mm) return history[i] ?? null
+  return null
+}
+
 /** Plans are made in round numbers — up to the next 10 zł. */
 export function roundUpPlan(amount: number): number {
   return Math.ceil(amount / 10) * 10

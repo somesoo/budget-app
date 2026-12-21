@@ -24,6 +24,30 @@ export interface IncomeExpectation {
 }
 
 /**
+ * A person's usual monthly pay before `before`: the average of the months
+ * that had any, one-offs left out (they don't come again). With `over`, only
+ * the latest that many such months, so a raise shows up in it quickly; the
+ * year plan starts from that. Null when there's no pay logged.
+ */
+export function typicalPay(
+  incomes: Income[],
+  person: Person,
+  before: MonthKey,
+  over?: number,
+): number | null {
+  const byMonth = new Map<MonthKey, number>()
+  for (const i of incomes) {
+    if (i.person !== person || i.one_off) continue
+    const m = incomeMonth(i)
+    if (m < before) byMonth.set(m, (byMonth.get(m) ?? 0) + i.amount)
+  }
+  const months = [...byMonth.keys()].sort()
+  const used = over === undefined ? months : months.slice(-over)
+  if (!used.length) return null
+  return roundMoney(used.reduce((a, m) => a + byMonth.get(m)!, 0) / used.length)
+}
+
+/**
  * Expected income per person for `month`. Once a paycheck is logged it wins,
  * even if it's below the usual — the forecast should err towards caution,
  * and an optimistic one is the kind that gets people into trouble. Until then,
@@ -44,14 +68,7 @@ export function expectedIncome(
       thisMonth.filter((i) => !i.one_off).reduce((a, i) => a + i.amount, 0),
     )
 
-    const byMonth = new Map<MonthKey, number>()
-    for (const i of mine) {
-      const m = incomeMonth(i)
-      if (m < month && !i.one_off) byMonth.set(m, (byMonth.get(m) ?? 0) + i.amount)
-    }
-    const typical = byMonth.size
-      ? roundMoney([...byMonth.values()].reduce((a, b) => a + b, 0) / byMonth.size)
-      : null
+    const typical = typicalPay(mine, person, month)
 
     if (loggedPay > 0 || !isCurrent || typical === null) {
       return { person, logged, typical, expected: logged, basis: logged > 0 ? 'logged' : 'none' }

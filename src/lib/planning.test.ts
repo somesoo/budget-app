@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetPlan, Category, Expense, Income } from '../types'
 import {
+  sameCalendarMonth,
   draftFrom,
   evenShares,
   planBaseline,
@@ -148,5 +149,14 @@ describe('planBaseline', () => {
     })
     expect(b.months).toEqual(['2026-06', '2026-09'])
     expect(b.categories[0].typical).toBe(300)
+  })
+})
+
+describe('sameCalendarMonth', () => {
+  it('finds the latest month with the same calendar month', () => {
+    const months = ['2025-12', '2026-01', '2026-02']
+    expect(sameCalendarMonth(months, [900, 100, 200], '2027-12')).toBe(900)
+    expect(sameCalendarMonth(months, [900, 100, 200], '2027-02')).toBe(200)
+    expect(sameCalendarMonth(months, [900, 100, 200], '2027-05')).toBeNull()
   })
 })
